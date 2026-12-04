@@ -31,7 +31,7 @@ $groups=[
  'Cobranças adicionais'=>['valorAluguelInteiro','manutencao','chaveiro','seguroIncendio','seguroFianca'],
 ];
 $status=(string)($row['status']??'Rascunho');
-$podeEditar = ((int)($row['usuario_id'] ?? 0) === (int)$usuario['id']) || $usuario['perfil'] === 'admin';
+$podeEditar = ((int)($row['usuario_id'] ?? 0) === (int)$usuario['id']) || in_array($usuario['perfil'], ['admin', 'admin_master'], true);
 $statusClass=match($status){'Conferido'=>'ok','Pronto para cobrança'=>'ready','Cobrado'=>'done','Cancelado'=>'cancelled','Em conferência'=>'review',default=>'draft'};
 ?>
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rescisão #<?= $id ?> — Folha de Cálculo</title>
