@@ -92,8 +92,8 @@ $appPath = $appPath === '/' ? '' : $appPath;
 <link rel="stylesheet" href="<?= htmlspecialchars($appPath . '/assets/css/core/nav-global.css', ENT_QUOTES, 'UTF-8') ?>">
 <link rel="stylesheet" href="<?= htmlspecialchars($appPath . '/assets/css/core/layout-standard.css', ENT_QUOTES, 'UTF-8') ?>">
 <link rel="stylesheet" href="<?= htmlspecialchars($appPath . '/assets/css/core/components-standard.css', ENT_QUOTES, 'UTF-8') ?>">
-<?php if ($temaGlobal === 'natal'): ?><link rel="stylesheet" href="<?= htmlspecialchars($appPath . '/assets/css/core/theme-christmas.css', ENT_QUOTES, 'UTF-8') ?>"><?php endif; ?>
-<?php if ($temaGlobal === 'aniversario'): ?><link rel="stylesheet" href="<?= htmlspecialchars($appPath . '/assets/css/core/theme-birthday.css', ENT_QUOTES, 'UTF-8') ?>"><?php endif; ?>
+<?php if ($temaGlobal === 'natal'): ?><link id="global-event-theme-style" rel="stylesheet" href="<?= htmlspecialchars($appPath . '/assets/css/core/theme-christmas.css', ENT_QUOTES, 'UTF-8') ?>"><?php endif; ?>
+<?php if ($temaGlobal === 'aniversario'): ?><link id="global-event-theme-style" rel="stylesheet" href="<?= htmlspecialchars($appPath . '/assets/css/core/theme-birthday.css', ENT_QUOTES, 'UTF-8') ?>"><?php endif; ?>
 <script>document.documentElement.setAttribute('data-event-theme', <?= json_encode($temaGlobal, JSON_UNESCAPED_UNICODE) ?>);</script>
 
 <div class="global-mobilebar">
