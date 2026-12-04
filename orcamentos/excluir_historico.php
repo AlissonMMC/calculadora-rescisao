@@ -11,7 +11,7 @@ function resp(array $data, int $status = 200): never {
 }
 function ehAdmin(array $u): bool {
     $p = strtolower((string)($u['perfil'] ?? $u['role'] ?? $u['nivel'] ?? ''));
-    return !empty($u['is_admin']) || !empty($u['admin']) || $p === 'admin' || strtolower((string)($u['login'] ?? '')) === 'admin';
+    return !empty($u['is_admin']) || !empty($u['admin']) || in_array($p, ['admin', 'admin_master'], true) || strtolower((string)($u['login'] ?? '')) === 'admin';
 }
 
 try {
