@@ -3,7 +3,7 @@ declare(strict_types=1);
 require __DIR__ . '/../api/config.php';
 require __DIR__ . '/includes/storage.php';
 $u=usuarioAtual(); if(!$u){header('Location: ../login.php');exit;}
-function adminUser(array $u):bool{$p=strtolower((string)($u['perfil']??$u['role']??$u['nivel']??''));return !empty($u['is_admin'])||!empty($u['admin'])||$p==='admin'||strtolower((string)($u['login']??''))==='admin';}
+function adminUser(array $u):bool{$p=strtolower((string)($u['perfil']??$u['role']??$u['nivel']??''));return !empty($u['is_admin'])||!empty($u['admin'])||in_array($p,['admin','admin_master'],true)||strtolower((string)($u['login']??''))==='admin';}
 if(!adminUser($u)){http_response_code(403);exit('Acesso restrito ao administrador.');}
 $dir=orcamentosStorage(); if(!is_dir($dir))mkdir($dir,0775,true); $file=$dir.'/prestadores.json'; $sigDir=$dir.'/prestadores'; if(!is_dir($sigDir))mkdir($sigDir,0775,true);
 $defaults=[['id'=>1,'nome'=>'Rogério Vieira de Brito','cpf'=>'323.634.328-19','telefone'=>'','endereco'=>'','assinatura'=>''],['id'=>2,'nome'=>'Marlon Macedo Ledis','cpf'=>'272.390.238-26','telefone'=>'','endereco'=>'','assinatura'=>''],['id'=>3,'nome'=>'Waldemar de Agostini Junior','cpf'=>'343.689.258-07','telefone'=>'','endereco'=>'','assinatura'=>'']];
