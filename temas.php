@@ -5,6 +5,13 @@ $usuario = exigirAdminMasterPagina();
 $navPage = 'temas';
 $navBase = '';
 $csrf = csrfToken();
+$pdo = db();
+$pdo->exec("CREATE TABLE IF NOT EXISTS configuracoes_sistema (
+    chave VARCHAR(60) NOT NULL PRIMARY KEY,
+    valor VARCHAR(100) NOT NULL,
+    atualizado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+$pdo->exec("INSERT IGNORE INTO configuracoes_sistema (chave, valor) VALUES ('tema_global', 'natal')");
 $temaAtual = temaGlobalAtual();
 ?>
 <!doctype html>
