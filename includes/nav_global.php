@@ -11,10 +11,12 @@ $navBase = (string)($navBase ?? '');
 $navPage = (string)($navPage ?? 'dashboard');
 $navUser = is_array($usuario ?? null) ? $usuario : (is_array($u ?? null) ? $u : (function_exists('usuarioAtual') ? (usuarioAtual() ?: []) : []));
 $perfil = strtolower((string)($navUser['perfil'] ?? $navUser['role'] ?? $navUser['nivel'] ?? ''));
-$isAdmin = !empty($navUser['is_admin']) || !empty($navUser['admin']) || $perfil === 'admin' || strtolower((string)($navUser['login'] ?? '')) === 'admin';
+$isAdminMaster = $perfil === 'admin_master';
+$isAdmin = function_exists('usuarioEhAdmin') ? usuarioEhAdmin($navUser) : (!empty($navUser['is_admin']) || !empty($navUser['admin']) || in_array($perfil, ['admin', 'admin_master'], true) || strtolower((string)($navUser['login'] ?? '')) === 'admin');
+$temaGlobal = function_exists('temaGlobalAtual') ? temaGlobalAtual() : 'natal';
 $userName = trim((string)($navUser['nome'] ?? $navUser['login'] ?? 'Usuário')) ?: 'Usuário';
 $initial = strtoupper(function_exists('mb_substr') ? mb_substr($userName, 0, 1, 'UTF-8') : substr($userName, 0, 1));
-$profileLabel = $isAdmin ? 'Administrador' : 'Usuário';
+$profileLabel = $isAdminMaster ? 'Admin Master' : ($isAdmin ? 'Administrador' : 'Usuário');
 
 $links = [
     ['key'=>'dashboard','label'=>'Início','href'=>$navBase.'dashboard.php','icon'=>'home'],
@@ -31,6 +33,9 @@ if ($isAdmin) {
     $links[] = ['key'=>'empresas','label'=>'Empresas','href'=>$navBase.'empresas.php','icon'=>'users'];
     $links[] = ['key'=>'usuarios','label'=>'Usuários','href'=>$navBase.'usuarios.php','icon'=>'shield'];
 }
+if ($isAdminMaster) {
+    $links[] = ['key'=>'temas','label'=>'Temas do sistema','href'=>$navBase.'temas.php','icon'=>'sparkles'];
+}
 
 $linksPrimary = array_values(array_filter($links, static function (array $link): bool {
     return in_array($link['key'], ['dashboard', 'rescisao', 'historico_rescisoes', 'fotos_word'], true);
@@ -41,7 +46,7 @@ $linksOrcamentos = array_values(array_filter($links, static function (array $lin
 }));
 
 $linksAdmin = array_values(array_filter($links, static function (array $link): bool {
-    return in_array($link['key'], ['prestadores', 'monitoramento', 'empresas', 'usuarios'], true);
+    return in_array($link['key'], ['prestadores', 'monitoramento', 'empresas', 'usuarios', 'temas'], true);
 }));
 
 function navIcon(string $name): string {
@@ -86,7 +91,9 @@ $appPath = $appPath === '/' ? '' : $appPath;
 <link rel="stylesheet" href="<?= htmlspecialchars($appPath . '/assets/css/core/nav-global.css', ENT_QUOTES, 'UTF-8') ?>">
 <link rel="stylesheet" href="<?= htmlspecialchars($appPath . '/assets/css/core/layout-standard.css', ENT_QUOTES, 'UTF-8') ?>">
 <link rel="stylesheet" href="<?= htmlspecialchars($appPath . '/assets/css/core/components-standard.css', ENT_QUOTES, 'UTF-8') ?>">
-<link rel="stylesheet" href="<?= htmlspecialchars($appPath . '/assets/css/core/theme-christmas.css', ENT_QUOTES, 'UTF-8') ?>">
+<?php if ($temaGlobal === 'natal'): ?><link rel="stylesheet" href="<?= htmlspecialchars($appPath . '/assets/css/core/theme-christmas.css', ENT_QUOTES, 'UTF-8') ?>"><?php endif; ?>
+<?php if ($temaGlobal === 'aniversario'): ?><link rel="stylesheet" href="<?= htmlspecialchars($appPath . '/assets/css/core/theme-birthday.css', ENT_QUOTES, 'UTF-8') ?>"><?php endif; ?>
+<script>document.documentElement.setAttribute('data-event-theme', <?= json_encode($temaGlobal, JSON_UNESCAPED_UNICODE) ?>);</script>
 
 <div class="global-mobilebar">
     <button class="global-sidebar-toggle global-mobile-toggle" id="globalSidebarToggleMobile" type="button" aria-label="Abrir menu" aria-expanded="false"><span></span><span></span><span></span></button>
@@ -181,4 +188,6 @@ $appPath = $appPath === '/' ? '' : $appPath;
 </aside>
 
 <script src="<?= htmlspecialchars($appPath . '/assets/js/core/nav-global.js', ENT_QUOTES, 'UTF-8') ?>"></script>
-<script src="<?= htmlspecialchars($appPath . '/assets/js/core/christmas-effects.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>
+<?php if ($temaGlobal === 'natal'): ?><script src="<?= htmlspecialchars($appPath . '/assets/js/core/christmas-effects.js', ENT_QUOTES, 'UTF-8') ?>" defer></script><?php endif; ?>
+<?php if ($temaGlobal === 'aniversario'): ?><script src="<?= htmlspecialchars($appPath . '/assets/js/core/birthday-effects.js', ENT_QUOTES, 'UTF-8') ?>" defer></script><?php endif; ?>
+<script src="<?= htmlspecialchars($appPath . '/assets/js/core/theme-global.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>
