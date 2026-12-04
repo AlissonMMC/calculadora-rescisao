@@ -32,6 +32,13 @@
       script.dataset.birthdayEffects = '1';
       document.body.appendChild(script);
     }
+    if (tema === 'natal' && !document.querySelector('script[data-christmas-effects]')) {
+      const script = document.createElement('script');
+      script.src = new URL('assets/js/core/christmas-effects.js', appRoot).href;
+      script.dataset.christmasEffects = '1';
+      document.body.appendChild(script);
+    }
+    window.dispatchEvent(new CustomEvent('global-theme-changed', {detail:{tema}}));
   }
 
   async function verificarTema() {
