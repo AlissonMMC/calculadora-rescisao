@@ -53,7 +53,7 @@ try {
 }
 
 $iniciais = strtoupper(mb_substr(trim($usuario['nome']), 0, 1));
-$perfilLabel = $usuario['perfil'] === 'admin' ? 'Administrador' : 'Usuário';
+$perfilLabel = in_array($usuario['perfil'], ['admin', 'admin_master'], true) ? ($usuario['perfil'] === 'admin_master' ? 'Admin Master' : 'Administrador') : 'Usuário';
 $formatar = static fn(float $v): string => 'R$ ' . number_format($v, 2, ',', '.');
 $statusClass = static function(string $status): string {
     return match ($status) {
