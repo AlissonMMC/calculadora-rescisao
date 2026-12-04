@@ -5,7 +5,7 @@
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
   const colors = ['#f6c85f','#e58bb7','#8b70d6','#67c9c0','#f28b62'];
   const launch = () => {
-    if (document.hidden || document.querySelectorAll('.birthday-confetti').length > 45) return;
+    if (document.documentElement.getAttribute('data-event-theme') !== 'aniversario' || document.hidden || document.querySelectorAll('.birthday-confetti').length > 45) return;
     for (let i = 0; i < 9; i++) {
       const piece = document.createElement('i');
       piece.className = 'birthday-confetti';
