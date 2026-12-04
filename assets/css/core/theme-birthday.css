@@ -1,0 +1,16 @@
+/* Tema de aniversário: detalhes festivos sem substituir a identidade visual do sistema. */
+html[data-event-theme="aniversario"]::before{
+  content:"";position:fixed;z-index:1300;top:0;left:0;right:0;height:5px;pointer-events:none;
+  background:linear-gradient(90deg,#f6c85f,#e58bb7,#8b70d6,#67c9c0,#f6c85f);
+}
+html[data-event-theme="aniversario"] .global-brand-mark,
+html[data-event-theme="aniversario"] .brand-mark{position:relative}
+html[data-event-theme="aniversario"] .global-brand-mark::after,
+html[data-event-theme="aniversario"] .brand-mark::after{
+  content:"✦";position:absolute;top:-7px;right:-7px;width:16px;height:16px;display:grid;place-items:center;
+  border-radius:50%;background:#f6c85f;color:#603b86;font-size:10px;box-shadow:0 2px 8px rgba(0,0,0,.15)
+}
+.birthday-confetti{position:fixed;z-index:1180;top:-18px;width:8px;height:13px;border-radius:2px;pointer-events:none;opacity:.8;animation:birthday-fall linear forwards}
+@keyframes birthday-fall{to{transform:translate3d(var(--drift),110vh,0) rotate(720deg);opacity:.1}}
+@media(prefers-reduced-motion:reduce){.birthday-confetti{display:none!important}}
+@media print{html[data-event-theme="aniversario"]::before,.birthday-confetti{display:none!important}}
