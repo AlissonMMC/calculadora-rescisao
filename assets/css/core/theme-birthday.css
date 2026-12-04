@@ -1,7 +1,7 @@
-/* Tema de aniversário: detalhes festivos sem substituir a identidade visual do sistema. */
+/* Tema de aniversário: decoração festiva, leve e sem comprometer a leitura. */
 html[data-event-theme="aniversario"]::before{
   content:"";position:fixed;z-index:1300;top:0;left:0;right:0;height:5px;pointer-events:none;
-  background:linear-gradient(90deg,#f6c85f,#e58bb7,#8b70d6,#67c9c0,#f6c85f);
+  background:linear-gradient(90deg,#f6c85f,#e58bb7,#8b70d6,#67c9c0,#f28b62,#f6c85f);
 }
 html[data-event-theme="aniversario"] .global-brand-mark,
 html[data-event-theme="aniversario"] .brand-mark{position:relative}
@@ -10,7 +10,44 @@ html[data-event-theme="aniversario"] .brand-mark::after{
   content:"✦";position:absolute;top:-7px;right:-7px;width:16px;height:16px;display:grid;place-items:center;
   border-radius:50%;background:#f6c85f;color:#603b86;font-size:10px;box-shadow:0 2px 8px rgba(0,0,0,.15)
 }
-.birthday-confetti{position:fixed;z-index:1180;top:-18px;width:8px;height:13px;border-radius:2px;pointer-events:none;opacity:.8;animation:birthday-fall linear forwards}
-@keyframes birthday-fall{to{transform:translate3d(var(--drift),110vh,0) rotate(720deg);opacity:.1}}
-@media(prefers-reduced-motion:reduce){.birthday-confetti{display:none!important}}
-@media print{html[data-event-theme="aniversario"]::before,.birthday-confetti{display:none!important}}
+
+/* Confetes discretos, distribuídos pela tela sem bloquear cliques. */
+.birthday-confetti{
+  position:fixed;z-index:1180;top:-18px;width:8px;height:13px;border-radius:2px;
+  pointer-events:none;opacity:.9;animation:birthday-fall linear forwards;
+}
+@keyframes birthday-fall{
+  0%{transform:translate3d(0,-2vh,0) rotate(0deg);opacity:0}
+  10%{opacity:.95}
+  100%{transform:translate3d(var(--drift),110vh,0) rotate(760deg);opacity:.12}
+}
+
+/* Balões decorativos nas laterais inferiores, fora da área central de leitura. */
+.birthday-balloon{
+  position:fixed;z-index:5;bottom:-150px;width:clamp(34px,4vw,58px);height:clamp(46px,5.5vw,74px);
+  border-radius:50% 50% 46% 46%;pointer-events:none;opacity:.78;
+  box-shadow:inset -8px -7px 12px rgba(0,0,0,.12),inset 7px 5px 12px rgba(255,255,255,.28),0 5px 14px rgba(0,0,0,.08);
+  animation:birthday-balloon-float var(--duration,18s) ease-in-out infinite;
+}
+.birthday-balloon::before{
+  content:"";position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);
+  border-left:5px solid transparent;border-right:5px solid transparent;border-top:9px solid var(--balloon-color);
+}
+.birthday-balloon::after{
+  content:"";position:absolute;left:50%;top:calc(100% + 2px);width:1px;height:clamp(48px,7vw,90px);
+  background:rgba(110,110,130,.45);transform-origin:top center;transform:rotate(3deg);
+}
+@keyframes birthday-balloon-float{
+  0%{transform:translate3d(0,0,0) rotate(-5deg)}
+  50%{transform:translate3d(var(--sway,12px),-115vh,0) rotate(6deg)}
+  100%{transform:translate3d(0,-230vh,0) rotate(-5deg)}
+}
+@media(max-width:700px){
+  .birthday-balloon{opacity:.48;width:30px;height:42px}
+}
+@media(prefers-reduced-motion:reduce){
+  .birthday-confetti,.birthday-balloon{display:none!important}
+}
+@media print{
+  html[data-event-theme="aniversario"]::before,.birthday-confetti,.birthday-balloon{display:none!important}
+}
