@@ -161,6 +161,13 @@
   soundButton.innerHTML = '<span aria-hidden="true">♫</span><span class="christmas-sound-label"></span>';
   document.body.appendChild(soundButton);
 
+  window.addEventListener('global-theme-changed', event => {
+    if (event.detail?.tema === 'natal') return;
+    stopMusic();
+    soundButton.remove();
+    document.querySelectorAll('.christmas-card-lights, .christmas-sleigh-pass').forEach(element => element.remove());
+  });
+
   const refreshButton = () => {
     soundButton.querySelector('.christmas-sound-label').textContent = somAtivo ? 'Música ligada' : 'Música desligada';
     soundButton.setAttribute('aria-pressed', String(somAtivo));
