@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);header('Content-Type: application/json; charset=utf-8');ini_set('display_errors','0');error_reporting(E_ALL);set_time_limit(300);require __DIR__.'/../api/config.php';require __DIR__.'/includes/storage.php';require __DIR__.'/limpar_storage.php';
 function j(array $d,int $s=200):void{http_response_code($s);echo json_encode($d,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);exit;}
-function adminOf(array $u):bool{$p=strtolower((string)($u['perfil']??$u['role']??$u['nivel']??''));return !empty($u['is_admin'])||!empty($u['admin'])||$p==='admin'||strtolower((string)($u['login']??''))==='admin';}
+function adminOf(array $u):bool{$p=strtolower((string)($u['perfil']??$u['role']??$u['nivel']??''));return !empty($u['is_admin'])||!empty($u['admin'])||in_array($p,['admin','admin_master'],true)||strtolower((string)($u['login']??''))==='admin';}
 function cleanStr(string $s,int $max=255):string{return substr(trim($s),0,$max);}
 function logProcess(string $storage,array $row):void{if(!is_dir($storage.'/logs'))@mkdir($storage.'/logs',0775,true);@file_put_contents($storage.'/logs/processamentos.jsonl',json_encode($row,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES).PHP_EOL,FILE_APPEND|LOCK_EX);}
 try{
