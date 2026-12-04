@@ -3,6 +3,7 @@ declare(strict_types=1);
 require __DIR__ . '/api/config.php';
 if (usuarioAtual()) { header('Location: dashboard.php'); exit; }
 $csrf = csrfToken();
+$temaGlobal = temaGlobalAtual();
 $erro = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
@@ -49,7 +50,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Login — Calculadora de Rescisão</title>
 <link rel="stylesheet" href="assets/css/pages/login.css">
-<link rel="stylesheet" href="assets/css/core/theme-christmas.css">
+<?php if ($temaGlobal === 'natal'): ?><link rel="stylesheet" href="assets/css/core/theme-christmas.css"><?php endif; ?>
+<?php if ($temaGlobal === 'aniversario'): ?><link rel="stylesheet" href="assets/css/core/theme-birthday.css"><?php endif; ?>
+<script>document.documentElement.setAttribute('data-event-theme', <?= json_encode($temaGlobal, JSON_UNESCAPED_UNICODE) ?>);</script>
 </head>
 <body>
 <div class="login-shell">
@@ -73,5 +76,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </form>
   </section>
 </div>
+<?php if ($temaGlobal === 'aniversario'): ?><script src="assets/js/core/birthday-effects.js" defer></script><?php endif; ?>
 </body>
 </html>
