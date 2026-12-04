@@ -162,10 +162,22 @@ function exigirLoginApi(): array {
     return $usuario;
 }
 
+function usuarioEhAdmin(array $usuario): bool {
+    $perfil = strtolower((string)($usuario['perfil'] ?? ''));
+    return in_array($perfil, ['admin', 'admin_master'], true)
+        || !empty($usuario['is_admin'])
+        || !empty($usuario['admin'])
+        || strtolower((string)($usuario['login'] ?? '')) === 'admin';
+}
+
+function usuarioEhAdminMaster(array $usuario): bool {
+    return strtolower((string)($usuario['perfil'] ?? '')) === 'admin_master';
+}
+
 function exigirAdminApi(): array {
     $usuario = exigirLoginApi();
 
-    if ($usuario['perfil'] !== 'admin') {
+    if (!usuarioEhAdmin($usuario)) {
         responder([
             'ok' => false,
             'error' => 'Acesso restrito ao administrador.'
@@ -189,7 +201,7 @@ function exigirLoginPagina(): array {
 function exigirAdminPagina(): array {
     $usuario = exigirLoginPagina();
 
-    if ($usuario['perfil'] !== 'admin') {
+    if (!usuarioEhAdmin($usuario)) {
         http_response_code(403);
         echo '<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Acesso negado</title><body style="font-family:Arial,sans-serif;padding:40px"><h1>Acesso negado</h1><p>Somente administradores podem acessar esta página.</p><p><a href="index.php">Voltar para a calculadora</a></p></body></html>';
         exit;
@@ -326,4 +338,20 @@ function normalizarItemBanco(array $row): array {
         'totalRepasse' => (float)($row['total_repasse'] ?? 0),
         'dados' => $dados,
     ];
+}
+
+
+/**
+ * Tema comemorativo global. A tabela é criada pela API de temas na primeira
+ * inicialização; em caso de indisponibilidade, preservamos o tema natalino atual.
+ */
+function temaGlobalAtual(): string {
+    try {
+        $stmt = db()->prepare("SELECT valor FROM configuracoes_sistema WHERE chave = 'tema_global' LIMIT 1");
+        $stmt->execute();
+        $tema = (string)($stmt->fetchColumn() ?: 'natal');
+        return in_array($tema, ['padrao', 'natal', 'aniversario', 'comemorativo'], true) ? $tema : 'natal';
+    } catch (Throwable $e) {
+        return 'natal';
+    }
 }
