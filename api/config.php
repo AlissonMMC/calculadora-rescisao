@@ -355,3 +355,14 @@ function temaGlobalAtual(): string {
         return 'natal';
     }
 }
+
+
+function exigirAdminMasterPagina(): array {
+    $usuario = exigirLoginPagina();
+    if (!usuarioEhAdminMaster($usuario)) {
+        http_response_code(403);
+        echo '<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Acesso negado</title><body style="font-family:Arial,sans-serif;padding:40px"><h1>Acesso negado</h1><p>Somente o Admin Master pode acessar esta página.</p><p><a href="dashboard.php">Voltar ao sistema</a></p></body></html>';
+        exit;
+    }
+    return $usuario;
+}
