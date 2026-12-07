@@ -280,6 +280,9 @@ form.addEventListener('submit',async e=> {
         document.getElementById('resultInfo').textContent=d.message||'Arquivos prontos para conferência.';
         progress(100,'Concluído');
         document.getElementById('result').classList.add('show');
+    document.dispatchEvent(new CustomEvent('global-save-success', {
+           detail: { modulo: 'orcamento' }
+    }));
     }
     catch(err) {
         showError(err.message);

@@ -90,7 +90,7 @@ try {
     $usuario['email'] = $usuario['email'] ?? '';
 }
 
-$perfilLabel = ($usuario['perfil'] ?? 'usuario') === 'admin' ? 'Administrador' : 'Usuário';
+$perfilLabel = usuarioPerfilLabel($usuario);
 $initial = strtoupper(function_exists('mb_substr') ? mb_substr((string)$usuario['nome'], 0, 1, 'UTF-8') : substr((string)$usuario['nome'], 0, 1));
 ?>
 <!doctype html>

@@ -10,7 +10,7 @@ $pdo = db();
 $stmt = $pdo->prepare('SELECT * FROM contestacoes_vistoria WHERE id = ? LIMIT 1');
 $stmt->execute([$id]);
 $item = $stmt->fetch();
-if (!$item || ((int)$item['usuario_id'] !== (int)$usuario['id'] && ($usuario['perfil'] ?? '') !== 'admin')) {
+if (!$item || ((int)$item['usuario_id'] !== (int)$usuario['id'] && !usuarioEhAdmin($usuario))) {
     http_response_code(404);
     exit('Contestação não encontrada.');
 }

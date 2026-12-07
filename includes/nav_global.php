@@ -11,10 +11,10 @@ $navBase = (string)($navBase ?? '');
 $navPage = (string)($navPage ?? 'dashboard');
 $navUser = is_array($usuario ?? null) ? $usuario : (is_array($u ?? null) ? $u : (function_exists('usuarioAtual') ? (usuarioAtual() ?: []) : []));
 $perfil = strtolower((string)($navUser['perfil'] ?? $navUser['role'] ?? $navUser['nivel'] ?? ''));
-$isAdmin = !empty($navUser['is_admin']) || !empty($navUser['admin']) || $perfil === 'admin' || strtolower((string)($navUser['login'] ?? '')) === 'admin';
+$isAdmin = !empty($navUser['is_admin']) || !empty($navUser['admin']) || in_array($perfil, ['admin', 'admin_master'], true) || strtolower((string)($navUser['login'] ?? '')) === 'admin';
 $userName = trim((string)($navUser['nome'] ?? $navUser['login'] ?? 'Usuário')) ?: 'Usuário';
 $initial = strtoupper(function_exists('mb_substr') ? mb_substr($userName, 0, 1, 'UTF-8') : substr($userName, 0, 1));
-$profileLabel = $isAdmin ? 'Administrador' : 'Usuário';
+$profileLabel = usuarioPerfilLabel($navUser);
 
 $links = [
     ['key'=>'dashboard','label'=>'Início','href'=>$navBase.'dashboard.php','icon'=>'home'],
@@ -33,6 +33,15 @@ if ($isAdmin) {
     $links[] = ['key'=>'usuarios','label'=>'Usuários','href'=>$navBase.'usuarios.php','icon'=>'shield'];
 }
 
+if (usuarioEhAdminMaster($navUser)) {
+    $links[] = [
+        'key' => 'temas',
+        'label' => 'Temas globais',
+        'href' => $navBase . 'temas.php',
+        'icon' => 'palette'
+    ];
+}
+
 $linksPrimary = array_values(array_filter($links, static function (array $link): bool {
     return in_array($link['key'], ['dashboard', 'rescisao', 'historico_rescisoes', 'fotos_word', 'contestacoes'], true);
 }));
@@ -42,11 +51,12 @@ $linksOrcamentos = array_values(array_filter($links, static function (array $lin
 }));
 
 $linksAdmin = array_values(array_filter($links, static function (array $link): bool {
-    return in_array($link['key'], ['prestadores', 'monitoramento', 'empresas', 'usuarios'], true);
+    return in_array($link['key'], ['prestadores', 'monitoramento', 'empresas', 'usuarios', 'temas'], true);
 }));
 
 function navIcon(string $name): string {
     $icons = [
+	'palette' => '<path d="M12 3a9 9 0 1 0 0 18h1.5a2 2 0 0 0 0-4h-1a1 1 0 0 1 0-2H15a6 6 0 0 0 0-12Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="6.5" r="1"/><circle cx="15" cy="7" r="1"/><circle cx="17" cy="11" r="1"/>',
         'home' => '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-7h6v7"/>',
         'calc' => '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M14 11h2M8 15h2M14 15h2M8 19h2M14 19h2"/>',
         'file' => '<path d="M6 3h9l3 3v15H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
@@ -87,7 +97,10 @@ $appPath = $appPath === '/' ? '' : $appPath;
 <link rel="stylesheet" href="<?= htmlspecialchars($appPath . '/assets/css/core/nav-global.css', ENT_QUOTES, 'UTF-8') ?>">
 <link rel="stylesheet" href="<?= htmlspecialchars($appPath . '/assets/css/core/layout-standard.css', ENT_QUOTES, 'UTF-8') ?>">
 <link rel="stylesheet" href="<?= htmlspecialchars($appPath . '/assets/css/core/components-standard.css', ENT_QUOTES, 'UTF-8') ?>">
-<link rel="stylesheet" href="<?= htmlspecialchars($appPath . '/assets/css/core/theme-christmas.css', ENT_QUOTES, 'UTF-8') ?>">
+<link rel="stylesheet" href="<?= htmlspecialchars($appPath . '/assets/css/themes/event-base.css', ENT_QUOTES, 'UTF-8') ?>">
+<link rel="stylesheet" href="<?= htmlspecialchars($appPath . '/assets/css/themes/natal.css', ENT_QUOTES, 'UTF-8') ?>">
+<link rel="stylesheet" href="<?= htmlspecialchars($appPath . '/assets/css/themes/aniversario.css', ENT_QUOTES, 'UTF-8') ?>">
+
 
 <div class="global-mobilebar">
     <button class="global-sidebar-toggle global-mobile-toggle" id="globalSidebarToggleMobile" type="button" aria-label="Abrir menu" aria-expanded="false"><span></span><span></span><span></span></button>
@@ -181,5 +194,16 @@ $appPath = $appPath === '/' ? '' : $appPath;
     </div>
 </aside>
 
-<script src="<?= htmlspecialchars($appPath . '/assets/js/core/nav-global.js', ENT_QUOTES, 'UTF-8') ?>"></script>
-<script src="<?= htmlspecialchars($appPath . '/assets/js/core/christmas-effects.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>
+<script src="<?= htmlspecialchars($appPath . '/assets/js/core/nav-global.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>
+
+<script src="<?= htmlspecialchars($appPath . '/assets/js/themes/event-effects.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>
+
+<script src="<?= htmlspecialchars($appPath . '/assets/js/themes/natal.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>
+
+<script src="<?= htmlspecialchars($appPath . '/assets/js/themes/natal-extras.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>
+
+<script src="<?= htmlspecialchars($appPath . '/assets/js/themes/natal-audio.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>
+
+<script src="<?= htmlspecialchars($appPath . '/assets/js/themes/aniversario.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>
+
+<script src="<?= htmlspecialchars($appPath . '/assets/js/core/theme-global.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>

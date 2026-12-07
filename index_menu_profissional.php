@@ -5,8 +5,8 @@ $csrf = csrfToken();
 ?>
 <?php
 $iniciais = strtoupper(mb_substr(trim($usuario['nome']), 0, 1));
-$perfilLabel = ($usuario['perfil'] === 'admin') ? 'Administrador' : 'Usuário';
-$adminLink = ($usuario['perfil'] === 'admin') ? '<a class="session-button session-button-link" href="usuarios.php">Usuários</a>' : '';
+$perfilLabel = usuarioPerfilLabel($usuario);
+$adminLink = (usuarioEhAdmin($usuario)) ? '<a class="session-button session-button-link" href="usuarios.php">Usuários</a>' : '';
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -16,7 +16,6 @@ $adminLink = ($usuario['perfil'] === 'admin') ? '<a class="session-button sessio
   <title>Calculadora de Rescisão de Locação</title>
   <meta name="description" content="Calculadora para rescisão de contratos de locação com multa por mês ou por dias." />
   <link rel="stylesheet" href="assets/css/pages/menu-profissional.css">
-  <link rel="stylesheet" href="assets/css/core/theme-christmas.css">
 </head>
 <body>
   <main class="container">

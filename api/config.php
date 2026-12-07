@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 // Carrega configurações do arquivo .env local, quando existir.
+$appEnv = [];
 $envFile = dirname(__DIR__) . DIRECTORY_SEPARATOR . '.env';
 
 if (is_file($envFile)) {
@@ -28,7 +29,7 @@ if (is_file($envFile)) {
         }
 
         if ($key !== '') {
-            putenv($key . '=' . $value);
+            $appEnv[$key] = $value;
         }
     }
 }
@@ -46,7 +47,10 @@ function sessionTimeout(): int {
 }
 
 function envValue(string $key, mixed $default = null): mixed {
-    $value = getenv($key);
+    global $appEnv;
+
+    $value = $appEnv[$key] ?? getenv($key);
+
     return ($value === false || $value === '') ? $default : $value;
 }
 
@@ -61,7 +65,9 @@ function db(): PDO {
     $user = (string) envValue('DB_USER', 'root');
     $pass = (string) envValue('DB_PASS', '');
 
-    $dsn = 'mysql:host=' . $host . ';dbname=' . $name . ';charset=utf8mb4';
+    $port = (int) envValue('DB_PORT', '3306');
+    $dsn = 'mysql:host=' . $host . ';port=' . $port . ';dbname=' . $name . ';charset=utf8mb4';
+
 
     $pdo = new PDO($dsn, $user, $pass, [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
@@ -162,10 +168,30 @@ function exigirLoginApi(): array {
     return $usuario;
 }
 
+function usuarioEhAdmin(array $usuario): bool {
+    return in_array(
+        $usuario['perfil'] ?? '',
+        ['admin', 'admin_master'],
+        true
+    );
+}
+
+function usuarioEhAdminMaster(array $usuario): bool {
+    return ($usuario['perfil'] ?? '') === 'admin_master';
+}
+function usuarioPerfilLabel(array $usuario): string {
+    return match ($usuario['perfil'] ?? '') {
+        'admin_master' => 'Admin Master',
+        'admin' => 'Administrador',
+        'operacional' => 'Operacional',
+        default => 'Usuário'
+    };
+}
+
 function exigirAdminApi(): array {
     $usuario = exigirLoginApi();
 
-    if ($usuario['perfil'] !== 'admin') {
+    if (!usuarioEhAdmin($usuario)) {
         responder([
             'ok' => false,
             'error' => 'Acesso restrito ao administrador.'
@@ -189,7 +215,7 @@ function exigirLoginPagina(): array {
 function exigirAdminPagina(): array {
     $usuario = exigirLoginPagina();
 
-    if ($usuario['perfil'] !== 'admin') {
+    if (!usuarioEhAdmin($usuario)) {
         http_response_code(403);
         echo '<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Acesso negado</title><body style="font-family:Arial,sans-serif;padding:40px"><h1>Acesso negado</h1><p>Somente administradores podem acessar esta página.</p><p><a href="index.php">Voltar para a calculadora</a></p></body></html>';
         exit;

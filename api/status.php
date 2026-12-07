@@ -14,7 +14,7 @@ try {
     $stmt->execute([$id]);
     $row = $stmt->fetch();
     if (!$row) responder(['ok' => false, 'error' => 'Rescisão não encontrada.'], 404);
-    if ((int)$row['usuario_id'] !== (int)$usuario['id'] && $usuario['perfil'] !== 'admin') responder(['ok' => false, 'error' => 'Você não pode alterar o status desta rescisão.'], 403);
+    if ((int)$row['usuario_id'] !== (int)$usuario['id'] && !usuarioEhAdmin($usuario)) responder(['ok' => false, 'error' => 'Você não pode alterar o status desta rescisão.'], 403);
 
     if (in_array($status, ['Conferido', 'Pronto para cobrança', 'Cobrado'], true)) {
         $dadosSalvos = json_decode((string)($row['dados_json'] ?? ''), true);

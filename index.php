@@ -45,8 +45,8 @@ if ($historicoInicialId > 0) {
 ?>
 <?php
 $iniciais = strtoupper(mb_substr(trim($usuario['nome']), 0, 1));
-$perfilLabel = ($usuario['perfil'] === 'admin') ? 'Administrador' : 'Usuário';
-$adminLink = ($usuario['perfil'] === 'admin') ? '<a class="session-button session-button-link" href="usuarios.php">Usuários</a>' : '';
+$perfilLabel = usuarioPerfilLabel($usuario);
+$adminLink = (usuarioEhAdmin($usuario)) ? '<a class="session-button session-button-link" href="usuarios.php">Usuários</a>' : '';
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">

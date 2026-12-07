@@ -9,7 +9,7 @@ $csrf = csrfToken();
 
 function usuarioEhAdmin(array $u): bool {
     $perfil = strtolower((string)($u['perfil'] ?? $u['role'] ?? $u['nivel'] ?? ''));
-    return !empty($u['is_admin']) || !empty($u['admin']) || $perfil === 'admin' || strtolower((string)($u['login'] ?? '')) === 'admin';
+    return !empty($u['is_admin']) || !empty($u['admin']) || in_array($perfil, ['admin', 'admin_master'], true) || strtolower((string)($u['login'] ?? '')) === 'admin';
 }
 
 $orcStorage = orcamentosStorage();

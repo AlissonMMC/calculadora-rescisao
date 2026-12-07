@@ -719,7 +719,7 @@ function renderizarHistorico() {
  <button type="button" class="btn-history-open" data-history-index="${index}" title="Abrir cálculo">Abrir</button>
  <button type="button" class="btn-history-open" data-history-detail-index="${index}" title="Abrir relatório completo">Detalhes</button>
  <button type="button" class="btn-history-open" data-history-duplicate-index="${index}" title="Criar uma cópia deste cálculo">Duplicar</button>
- ${window.USUARIO_LOGADO.perfil === 'admin' ? `<button type="button" class="btn-history-delete" data-history-delete-index="${index}" title="Excluir somente este registro">Excluir</button>` : ''}
+ ${['admin', 'admin_master'].includes(window.USUARIO_LOGADO.perfil) ? `<button type="button" class="btn-history-delete" data-history-delete-index="${index}" title="Excluir somente este registro">Excluir</button>` : ''}
  </div>
  </div>
  </div>`;
@@ -758,8 +758,14 @@ async function salvarHistorico() {
             return;
         }
         const json = await resposta.json();
-        if (!resposta.ok || !json.ok) throw new Error(json.error || 'Não foi possível salvar no banco.');
-        historicoOnline = true;
+    if (!resposta.ok || !json.ok) throw new Error(json.error || 'Não foi possível salvar no banco.');
+
+        document.dispatchEvent(new CustomEvent('global-save-success', {
+                detail: { modulo: 'rescisao' }
+    }));
+
+historicoOnline = true;
+
         if (json.item) {
             historicoIdAtual = json.item.id || historicoIdAtual;
             if (json.item.dados) {
@@ -1041,7 +1047,7 @@ function abrirHistorico(index) {
     abrirHistoricoPorId(item.id, item);
 }
 async function limparHistoricoServidor() {
-    if (window.USUARIO_LOGADO.perfil !== 'admin') {
+    if (!['admin', 'admin_master'].includes(window.USUARIO_LOGADO.perfil)) {
         alert('Somente administradores podem limpar o histórico central.');
         return;
     }

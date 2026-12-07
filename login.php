@@ -49,7 +49,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Login — Calculadora de Rescisão</title>
 <link rel="stylesheet" href="assets/css/pages/login.css">
-<link rel="stylesheet" href="assets/css/core/theme-christmas.css">
+<link rel="stylesheet" href="assets/css/themes/event-base.css">
+<link rel="stylesheet" href="assets/css/themes/natal.css">
+<link rel="stylesheet" href="assets/css/themes/aniversario.css">
 </head>
 <body>
 <div class="login-shell">
@@ -73,5 +75,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </form>
   </section>
 </div>
+<script src="assets/js/themes/event-effects.js" defer></script>
+<script src="assets/js/themes/natal.js" defer></script>
+<script src="assets/js/themes/natal-extras.js" defer></script>
+<script src="assets/js/themes/aniversario.js" defer></script>
+<script src="assets/js/core/theme-global.js" defer></script>
 </body>
 </html>

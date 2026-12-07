@@ -8,7 +8,7 @@ $f=orcamentosStorage().'/historico_orcamentos.json';
 $data=is_file($f)?json_decode((string)file_get_contents($f),true):[];
 if(!is_array($data))$data=[];
 usort($data,fn($a,$b)=>strcmp((string)($b['created_at']??''),(string)($a['created_at']??'')));
-$isAdmin=!empty($u['is_admin'])||!empty($u['admin'])||strtolower((string)($u['perfil']??$u['role']??$u['nivel']??''))==='admin'||strtolower((string)($u['login']??''))==='admin';
+$isAdmin=!empty($u['is_admin'])||!empty($u['admin'])||in_array(strtolower((string)($u['perfil']??$u['role']??$u['nivel']??'')), ['admin', 'admin_master'], true)||strtolower((string)($u['login']??''))==='admin';
 function h($v){return htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');}
 function dataHistoricoTs($v): int {
     $v=trim((string)$v);

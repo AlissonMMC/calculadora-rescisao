@@ -25,7 +25,7 @@ try {
         $stmt->execute([$id]);
         $existente = $stmt->fetch();
         if (!$existente) { $pdo->rollBack(); responder(['ok' => false, 'error' => 'Rescisão não encontrada.'], 404); }
-        $permitido = ((int)$existente['usuario_id'] === (int)$usuario['id']) || $usuario['perfil'] === 'admin';
+        $permitido = ((int)$existente['usuario_id'] === (int)$usuario['id']) || usuarioEhAdmin($usuario);
         if (!$permitido) { $pdo->rollBack(); responder(['ok' => false, 'error' => 'Você não pode alterar esta rescisão.'], 403); }
 
         // A empresa ativa sempre vem do banco. Se estiver inativa, só permitimos

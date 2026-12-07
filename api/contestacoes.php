@@ -14,7 +14,7 @@ function contestacaoAcesso(PDO $pdo, int $id, array $usuario): array {
     $stmt->execute([$id]);
     $item = $stmt->fetch();
     if (!$item) responder(['ok'=>false,'error'=>'Contestação não encontrada.'], 404);
-    if ((int)$item['usuario_id'] !== (int)$usuario['id'] && ($usuario['perfil'] ?? '') !== 'admin') {
+    if ((int)$item['usuario_id'] !== (int)$usuario['id'] && !usuarioEhAdmin($usuario)) {
         responder(['ok'=>false,'error'=>'Você não tem permissão para acessar esta contestação.'], 403);
     }
     return $item;
@@ -48,9 +48,9 @@ if ($method === 'GET') {
     $sql = 'SELECT c.id,c.nome_inquilino,c.endereco_locacao,c.data_contestacao,c.numero_contrato,c.atualizado_em,u.nome AS responsavel,
         (SELECT COUNT(*) FROM contestacoes_vistoria_fotos f WHERE f.contestacao_id=c.id) AS total_fotos
         FROM contestacoes_vistoria c LEFT JOIN usuarios u ON u.id=c.usuario_id
-        WHERE (c.usuario_id = ? OR ? = ?)';
+        WHERE (c.usuario_id = ? OR ? = 1)';
 
-    $params = [(int)$usuario['id'], (string)($usuario['perfil'] ?? ''), 'admin'];
+    $params = [(int)$usuario['id'], usuarioEhAdmin($usuario) ? 1 : 0];
     if ($busca !== '') {
         $sql .= ' AND (c.nome_inquilino LIKE ? OR c.endereco_locacao LIKE ? OR c.numero_contrato LIKE ?)';
         $termo = '%' . $busca . '%';
@@ -132,9 +132,29 @@ try {
     $pdo->commit();
     registrarAuditoriaSistema('contestacoes_vistoria',$acao,$id,($acao==='criacao'?'Nova':'Atualizada').' contestação de '.$nome.'; '.$totalFotos.' foto(s).',(int)$usuario['id']);
     responder(['ok'=>true,'id'=>$id,'total_fotos'=>$totalFotos]);
+
 } catch (Throwable $e) {
-    if ($pdo->inTransaction()) $pdo->rollBack();
-    error_log('Contestação de vistoria: '.$e->getMessage());
-    $msg=$e instanceof RuntimeException?$e->getMessage():'Não foi possível salvar a contestação. Verifique o tamanho das imagens e tente novamente.';
-    responder(['ok'=>false,'error'=>$msg],422);
+    // Registra primeiro a falha que realmente aconteceu.
+    error_log(
+        'Contestação de vistoria [ERRO ORIGINAL]: ' .
+        $e->getMessage()
+    );
+
+    // Tenta desfazer a transação sem gerar outro erro fatal.
+    try {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+    } catch (Throwable $rollbackError) {
+        error_log(
+            'Contestação de vistoria [ERRO ROLLBACK]: ' .
+            $rollbackError->getMessage()
+        );
+    }
+
+    $msg = $e instanceof RuntimeException
+        ? $e->getMessage()
+        : 'Não foi possível salvar a contestação. Verifique o tamanho das imagens e tente novamente.';
+
+    responder(['ok' => false, 'error' => $msg], 422);
 }

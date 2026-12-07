@@ -432,7 +432,7 @@ function renderizarHistorico() {
  <div class="history-actions">
  <button type="button" class="btn-history-open" data-history-index="${index}" title="Abrir cálculo">Abrir</button>
  <button type="button" class="btn-history-open" data-history-duplicate-index="${index}" title="Criar uma cópia deste cálculo">Duplicar</button>
- ${window.USUARIO_LOGADO.perfil === 'admin' ? `<button type="button" class="btn-history-delete" data-history-delete-index="${index}" title="Excluir somente este registro">Excluir</button>` : ''}
+ ${['admin', 'admin_master'].includes(window.USUARIO_LOGADO.perfil) ? `<button type="button" class="btn-history-delete" data-history-delete-index="${index}" title="Excluir somente este registro">Excluir</button>` : ''}
  </div>
  </div>
  </div>`;
@@ -654,7 +654,7 @@ function abrirHistorico(index) {
     );
 }
 async function limparHistoricoServidor() {
-    if (window.USUARIO_LOGADO.perfil !== 'admin') {
+    if (!['admin', 'admin_master'].includes(window.USUARIO_LOGADO.perfil)) {
         alert('Somente administradores podem limpar o histórico central.');
         return;
     }
@@ -1384,7 +1384,7 @@ btnTema.addEventListener('click', () => {
 }
 );
 const btnLimparHistorico = document.getElementById('btnLimparHistorico');
-if (btnLimparHistorico && window.USUARIO_LOGADO.perfil !== 'admin') btnLimparHistorico.style.display = 'none';
+if (btnLimparHistorico && !['admin', 'admin_master'].includes(window.USUARIO_LOGADO.perfil)) btnLimparHistorico.style.display = 'none';
 const temaSalvo = localStorage.getItem('temaCalculadora');
 aplicarTema(temaSalvo === 'dark' ? 'dark' : 'light');
 restaurarDadosAutomaticamente();

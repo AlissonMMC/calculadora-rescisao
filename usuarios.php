@@ -48,6 +48,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt = $pdo->prepare('SELECT id, ativo, perfil FROM usuarios WHERE id = ? LIMIT 1');
             $stmt->execute([$id]);
             $alvo = $stmt->fetch();
+        if ($alvo && usuarioEhAdminMaster($alvo)) {
+    throw new RuntimeException(
+        'A conta Admin Master nao pode ser bloqueada ou ativada por este painel.'
+    );
+}
             if (!$alvo) throw new RuntimeException('Usuário não encontrado.');
             if ($alvo['perfil'] === 'admin' && (int)$alvo['ativo'] === 1) {
                 $stmt = $pdo->query("SELECT COUNT(*) FROM usuarios WHERE perfil='admin' AND ativo=1");
@@ -60,15 +65,53 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redirecionarComMensagem('ok', (int)$alvo['ativo'] ? 'Usuário bloqueado.' : 'Usuário ativado.');
         }
 
-        if ($acao === 'senha') {
-            $id = (int)($_POST['id'] ?? 0);
-            $novaSenha = (string)($_POST['nova_senha'] ?? '');
-            if ($id < 1 || mb_strlen($novaSenha) < 6) throw new RuntimeException('A nova senha deve ter pelo menos 8 caracteres.');
-            $stmt = $pdo->prepare('UPDATE usuarios SET senha_hash = ? WHERE id = ?');
-            $stmt->execute([password_hash($novaSenha, PASSWORD_DEFAULT), $id]);
-            registrarAuditoriaSistema('usuarios', 'redefinicao_senha', $id, 'Senha redefinida por administrador.', (int)$usuarioLogado['id']);
-            redirecionarComMensagem('ok', 'Senha redefinida com sucesso.');
-        }
+    if ($acao === 'senha') {
+    $id = (int)($_POST['id'] ?? 0);
+    $novaSenha = (string)($_POST['nova_senha'] ?? '');
+
+    if ($id < 1 || mb_strlen($novaSenha) < 8) {
+        throw new RuntimeException(
+            'A nova senha deve ter pelo menos 8 caracteres.'
+        );
+    }
+
+    $stmt = $pdo->prepare(
+        'SELECT id, perfil FROM usuarios WHERE id = ? LIMIT 1'
+    );
+    $stmt->execute([$id]);
+    $alvo = $stmt->fetch();
+
+    if (!$alvo) {
+        throw new RuntimeException('Usuario nao encontrado.');
+    }
+
+    if (usuarioEhAdminMaster($alvo) && !usuarioEhAdminMaster($usuarioLogado)) {
+        throw new RuntimeException(
+            'Somente o Admin Master pode redefinir esta senha.'
+        );
+    }
+
+    $stmt = $pdo->prepare(
+        'UPDATE usuarios SET senha_hash = ? WHERE id = ?'
+    );
+    $stmt->execute([
+        password_hash($novaSenha, PASSWORD_DEFAULT),
+        $id
+    ]);
+
+    registrarAuditoriaSistema(
+        'usuarios',
+        'redefinicao_senha',
+        $id,
+        'Senha redefinida por administrador.',
+        (int)$usuarioLogado['id']
+    );
+
+    redirecionarComMensagem(
+        'ok',
+        'Senha redefinida com sucesso.'
+    );
+}
 
         throw new RuntimeException('Ação inválida.');
     } catch (Throwable $e) {
@@ -116,7 +159,7 @@ $csrf = csrfToken();
         <tr>
           <td><strong><?= htmlspecialchars($u['nome'], ENT_QUOTES, 'UTF-8') ?></strong></td>
           <td><?= htmlspecialchars($u['login'], ENT_QUOTES, 'UTF-8') ?></td>
-          <td><span class="role"><?= $u['perfil'] === 'admin' ? 'Administrador' : 'Usuário' ?></span></td>
+          <td><span class="role"><?= usuarioPerfilLabel($u) ?></span></td>
           <td><span class="status <?= (int)$u['ativo'] ? 'active' : 'off' ?>"><?= (int)$u['ativo'] ? 'Ativo' : 'Bloqueado' ?></span></td>
           <td><?= !empty($u['ultimo_login']) ? date('d/m/Y H:i', strtotime($u['ultimo_login'])) : 'Nunca' ?></td><td><?= !empty($u['criado_em']) ? date('d/m/Y H:i', strtotime($u['criado_em'])) : '—' ?></td>
           <td>

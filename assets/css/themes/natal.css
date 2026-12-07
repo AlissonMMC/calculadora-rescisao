@@ -1,0 +1,229 @@
+
+
+
+/* Neve */
+
+.event-snowflake {
+    top: -25px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 0 5px rgba(255,255,255,.6);
+    animation: event-snowfall linear infinite;
+}
+
+@keyframes event-snowfall {
+    0% {
+        transform: translate3d(0, -20px, 0);
+        opacity: 0;
+    }
+
+    10% {
+        opacity: .85;
+    }
+
+    90% {
+        opacity: .65;
+    }
+
+    100% {
+        transform: translate3d(var(--drift), 105vh, 0);
+        opacity: 0;
+    }
+}
+
+/* Cordao de luzes */
+
+.event-christmas-lights {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: space-around;
+    height: 24px;
+    border-top: 2px solid #166534;
+}
+
+.event-christmas-bulb {
+    position: relative;
+    width: 8px;
+    height: 13px;
+    margin-top: 4px;
+    border-radius: 40% 40% 50% 50%;
+    background: var(--bulb-color);
+    box-shadow: 0 0 10px var(--bulb-color);
+    animation: event-christmas-glow 2s ease-in-out infinite alternate;
+}
+
+.event-christmas-bulb::before {
+    content: '';
+    position: absolute;
+    width: 6px;
+    height: 5px;
+    top: -5px;
+    left: 1px;
+    background: #166534;
+    border-radius: 2px;
+}
+
+@keyframes event-christmas-glow {
+    from {
+        opacity: .45;
+    }
+
+    to {
+        opacity: 1;
+        box-shadow: 0 0 14px var(--bulb-color);
+    }
+}
+
+
+
+   @media (max-width: 600px) {
+        .event-christmas-bulb:nth-child(even) {
+            display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .event-christmas-bulb {
+        animation: none;
+    }
+}
+
+/* Trenó do Papai Noel */
+
+.event-santa-sleigh {
+    position: absolute;
+    top: 12%;
+    left: 0;
+    width: min(920px, 88vw);
+    color: #000000;
+    opacity: 0;
+    transform: translate3d(-115%, 0, 0);
+    pointer-events: none;
+    filter: drop-shadow(0 5px 8px rgba(0,0,0,.12));
+}
+
+html[data-theme="dark"] .event-santa-sleigh {
+    color: #8794a8;
+}
+
+.event-santa-sleigh svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.event-santa-sleigh.is-flying {
+    animation: event-sleigh-flight 7.5s ease-in-out both;
+}
+
+@keyframes event-sleigh-flight {
+    0% {
+        opacity: 0;
+        transform: translate3d(-115%, 0, 0) rotate(-2deg);
+    }
+
+    12% {
+        opacity: .75;
+    }
+
+    78% {
+        opacity: .65;
+    }
+
+    100% {
+        opacity: 0;
+        transform: translate3d(110vw, 7vh, 0) rotate(2deg);
+    }
+}
+
+/* Pisca-piscas nos cards */
+
+html[data-event-theme="natal"] .event-decorated-card {
+    position: relative;
+}
+
+.event-card-lights {
+    position: absolute;
+    z-index: 4;
+    top: 0;
+    left: 16px;
+    right: 16px;
+    height: 16px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    pointer-events: none;
+}
+
+.event-card-lights::before {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 2px;
+    right: 2px;
+    height: 8px;
+    border-top: 1.5px solid rgba(100,100,100,.65);
+    border-radius: 50% 50% 0 0;
+}
+
+.event-card-lights span {
+    position: relative;
+    z-index: 1;
+    width: 7px;
+    height: 10px;
+    margin-top: 5px;
+    border-radius: 45% 45% 55% 55%;
+    background: var(--bulb-color);
+    animation: event-card-blink 1.15s ease-in-out
+               var(--bulb-delay) infinite alternate;
+}
+
+@keyframes event-card-blink {
+    0%, 18% {
+        opacity: .28;
+        filter: brightness(.65);
+        box-shadow: 0 0 1px var(--bulb-color);
+    }
+
+    55%, 100% {
+        opacity: 1;
+        filter: brightness(1.25);
+        box-shadow:
+            0 0 5px var(--bulb-color),
+            0 0 12px var(--bulb-color);
+    }
+}
+
+@media (max-width: 600px) {
+    .event-santa-sleigh {
+        top: 16%;
+        width: 94vw;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .event-santa-sleigh {
+        display: none !important;
+    }
+
+    .event-card-lights span {
+        animation: none;
+        opacity: .85;
+    }
+}
+
+@media print {
+    .event-card-lights,
+    .event-santa-sleigh {
+        display: none !important;
+    }
+}
+.event-santa-sleigh img {
+    display: block;
+    width: 100%;
+    height: auto;
+    object-fit: contain;
+}
