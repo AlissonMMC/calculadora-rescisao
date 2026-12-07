@@ -117,7 +117,7 @@ function validarCsrf(): void {
     responder([
         'ok' => false,
         'error' => 'Token de segurança inválido. Atualize a página e tente novamente.'
-    ], 419);
+    ], 403);
 }
 
 function usuarioAtual(): ?array {

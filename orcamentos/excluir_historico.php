@@ -22,7 +22,7 @@ try {
 
     $csrf = (string)($_POST['csrf_token'] ?? '');
     if (!hash_equals((string)($_SESSION['csrf_token'] ?? ''), $csrf)) {
-        resp(['ok'=>false,'error'=>'Token de segurança inválido.'], 419);
+        resp(['ok'=>false,'error'=>'Token de segurança inválido.'], 403);
     }
 
     $job = trim((string)($_POST['job'] ?? ''));
