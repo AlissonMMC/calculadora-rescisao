@@ -98,6 +98,19 @@ $comodosPersistidos = array_map(static function ($comodo) { return ['nome'=>limp
 $pdo->beginTransaction();
 try {
     if ($v2) {
+        $hash = hash('sha256', json_encode($entrada, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+        $pdo->prepare('INSERT INTO contestacao_salvamentos (lote_id,usuario_id,payload_hash) VALUES (?,?,?) ON DUPLICATE KEY UPDATE lote_id=lote_id')->execute([$lote,(int)$usuario['id'],$hash]);
+        $receipt = $pdo->prepare('SELECT usuario_id,payload_hash,contestacao_id,total_fotos FROM contestacao_salvamentos WHERE lote_id=? FOR UPDATE');
+        $receipt->execute([$lote]);
+        $saved = $receipt->fetch();
+        if ((int)$saved['usuario_id'] !== (int)$usuario['id'] || !hash_equals($saved['payload_hash'],$hash)) {
+            $pdo->rollBack();
+            responder(['ok'=>false,'error'=>'Identificador de salvamento incompatível.'],409);
+        }
+        if ($saved['contestacao_id'] !== null) {
+            $pdo->commit();
+            responder(['ok'=>true,'id'=>(int)$saved['contestacao_id'],'total_fotos'=>(int)$saved['total_fotos'],'repetido'=>true]);
+        }
         $lock = $pdo->prepare('SELECT id FROM contestacao_upload_lotes WHERE id=? AND usuario_id=? AND expira_em>NOW() FOR UPDATE');
         $lock->execute([$lote,(int)$usuario['id']]);
         if (!$lock->fetch()) throw new RuntimeException('Lote inexistente ou expirado.');
@@ -177,10 +190,15 @@ try {
     if ($v2) {
         $del=$pdo->prepare('DELETE FROM contestacoes_vistoria_fotos WHERE contestacao_id=? AND id=?');
         foreach ($existentes as $fid=>$size) if (!isset($mantidas[$fid])) $del->execute([$id,$fid]);
+        $pdo->prepare('UPDATE contestacao_salvamentos SET contestacao_id=?,total_fotos=? WHERE lote_id=?')->execute([$id,$totalFotos,$lote]);
         $pdo->prepare('DELETE FROM contestacao_upload_lotes WHERE id=? AND usuario_id=?')->execute([$lote,(int)$usuario['id']]);
     }
     $pdo->commit();
-    registrarAuditoriaSistema('contestacoes_vistoria',$acao,$id,($acao==='criacao'?'Nova':'Atualizada').' contestação de '.$nome.'; '.$totalFotos.' foto(s).',(int)$usuario['id']);
+    try {
+        registrarAuditoriaSistema('contestacoes_vistoria',$acao,$id,($acao==='criacao'?'Nova':'Atualizada').' contestação de '.$nome.'; '.$totalFotos.' foto(s).',(int)$usuario['id']);
+    } catch (Throwable $auditError) {
+        error_log('Contestacao: falha na auditoria apos salvamento: '.$auditError->getMessage());
+    }
     responder(['ok'=>true,'id'=>$id,'total_fotos'=>$totalFotos]);
 
 } catch (Throwable $e) {
