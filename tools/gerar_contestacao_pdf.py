@@ -134,7 +134,7 @@ def build_pdf(data: dict, photos_dir: Path, output: Path, paper_template: Path |
         title="Contestação de Vistoria",
         author="Folha de Cálculo"
     )
-    page_width = A4[0] - doc.leftMargin - doc.rightMargin
+    page_width = A4[0] - doc.leftMargin - doc.rightMargin - 12
     story = [
         Paragraph("CONTESTAÇÃO DE VISTORIA", styles["DocTitle"]),
         Paragraph("COMPARATIVO ENTRE LAUDO DE ENTRADA E LAUDO DE SAÍDA", styles["DocSubtitle"]),
@@ -175,17 +175,33 @@ def build_pdf(data: dict, photos_dir: Path, output: Path, paper_template: Path |
         entry_paths = photo_map.get((index, "entrada"), [])
         exit_paths = photo_map.get((index, "saida"), [])
         count = max(len(entry_paths), len(exit_paths))
-        max_height = {0: 6.0, 1: 6.0, 2: 5.3, 3: 4.8, 4: 4.3, 5: 3.9, 6: 3.5, 7: 3.2, 8: 3.0, 9: 2.8, 10: 2.7}.get(count, 2.5) * cm
-        title = Paragraph(f"{index + 1:02d} — {paragraph_text(room.get('nome') or 'Cômodo')}", styles["RoomTitle"])
-        entry_cell = [Paragraph("LAUDO DE ENTRADA", styles["EntryLabel"]),
-                      photo_grid(entry_paths, max_height, col_width - 16)]
-        exit_cell = [Paragraph("LAUDO DE SAÍDA", styles["ExitLabel"]),
-                     photo_grid(exit_paths, max_height, col_width - 16)]
-        comparison = Table([[entry_cell, exit_cell]], colWidths=[col_width, col_width], hAlign="CENTER")
+        max_height = (6.0 if count <= 1 else 5.3 if count == 2 else 4.8) * cm
+        room_name = paragraph_text(room.get('nome') or 'Cômodo')
+        rows = [[
+            Paragraph(f"{index + 1:02d} — {room_name}", styles["RoomTitle"]),
+            ""
+        ], [
+            Paragraph("LAUDO DE ENTRADA", styles["EntryLabel"]),
+            Paragraph("LAUDO DE SAÍDA", styles["ExitLabel"])
+        ]]
+        for n in range(max(1, count)):
+            pair = []
+            for paths in (entry_paths, exit_paths):
+                if n < len(paths):
+                    pair.append(load_photo(paths[n], col_width - 16, max_height))
+                elif n == 0 and not paths:
+                    pair.append(Paragraph("Nenhuma foto adicionada", styles["DescriptionLabel"]))
+                else:
+                    pair.append("")
+            rows.append(pair)
+        comparison = Table(rows, colWidths=[col_width, col_width],
+                           hAlign="CENTER", repeatRows=2, splitByRow=1)
         comparison.setStyle(TableStyle([
+            ("SPAN", (0, 0), (1, 0)),
             ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("ALIGN", (0, 2), (-1, -1), "CENTER"),
             ("BOX", (0, 0), (-1, -1), .5, BORDER),
-            ("INNERGRID", (0, 0), (-1, -1), .35, BORDER),
+            ("INNERGRID", (0, 1), (-1, -1), .35, BORDER),
             ("LEFTPADDING", (0, 0), (-1, -1), 6),
             ("RIGHTPADDING", (0, 0), (-1, -1), 6),
             ("TOPPADDING", (0, 0), (-1, -1), 6),
@@ -203,8 +219,7 @@ def build_pdf(data: dict, photos_dir: Path, output: Path, paper_template: Path |
             ("TOPPADDING", (0, 0), (-1, -1), 6),
             ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
         ]))
-        block = [title, comparison, Spacer(1, 5), description_box, Spacer(1, 10)]
-        story.append(KeepTogether(block))
+        story.extend([comparison, Spacer(1, 5), description_box, Spacer(1, 10)])
 
     def footer(canvas, document):
         canvas.saveState()
