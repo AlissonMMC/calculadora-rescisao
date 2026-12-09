@@ -78,6 +78,9 @@ if ($method !== 'POST') responder(['ok'=>false,'error'=>'Método não permitido.
 validarCsrf();
 $entrada = entradaJson();
 $id = max(0,(int)($entrada['id'] ?? 0));
+$v2 = ($entrada['versao_upload'] ?? null) === 2;
+$lote = $entrada['lote'] ?? null;
+if ($v2 && (!is_string($lote) || !preg_match('/^[a-f0-9]{64}$/D',$lote))) responder(['ok'=>false,'error'=>'Lote inválido.'],422);
 $nome = limparTexto($entrada['nome_inquilino'] ?? '',180);
 $cpf = limparTexto($entrada['cpf_inquilino'] ?? '',14);
 $endereco = limparTexto($entrada['endereco_locacao'] ?? '',255);
@@ -94,11 +97,20 @@ if (count($comodos)>40) responder(['ok'=>false,'error'=>'O limite é de 40 cômo
 $comodosPersistidos = array_map(static function ($comodo) { return ['nome'=>limparTexto($comodo['nome'] ?? '',100),'descricao'=>limparTexto($comodo['descricao'] ?? '',2000)]; }, $comodos);
 $pdo->beginTransaction();
 try {
+    if ($v2) {
+        $lock = $pdo->prepare('SELECT id FROM contestacao_upload_lotes WHERE id=? AND usuario_id=? AND expira_em>NOW() FOR UPDATE');
+        $lock->execute([$lote,(int)$usuario['id']]);
+        if (!$lock->fetch()) throw new RuntimeException('Lote inexistente ou expirado.');
+    }
     if ($id > 0) {
+        $lock = $pdo->prepare('SELECT usuario_id FROM contestacoes_vistoria WHERE id=? FOR UPDATE');
+        $lock->execute([$id]);
+        $owner = $lock->fetch();
+        if (!$owner || ((int)$owner['usuario_id'] !== (int)$usuario['id'] && !usuarioEhAdmin($usuario))) throw new RuntimeException('Contestação indisponível.');
         contestacaoAcesso($pdo,$id,$usuario);
         $stmt=$pdo->prepare('UPDATE contestacoes_vistoria SET nome_inquilino=?,cpf_inquilino=?,endereco_locacao=?,data_contestacao=?,numero_contrato=?,fianca=?,comodos_json=? WHERE id=?');
         $stmt->execute([$nome,$cpf,$endereco,$data,$contrato,$fianca,json_encode($comodosPersistidos,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),$id]);
-        $pdo->prepare('DELETE FROM contestacoes_vistoria_fotos WHERE contestacao_id=?')->execute([$id]);
+        if (!$v2) $pdo->prepare('DELETE FROM contestacoes_vistoria_fotos WHERE contestacao_id=?')->execute([$id]);
         $acao='edicao';
     } else {
         $stmt=$pdo->prepare('INSERT INTO contestacoes_vistoria (usuario_id,nome_inquilino,cpf_inquilino,endereco_locacao,data_contestacao,numero_contrato,fianca,comodos_json) VALUES (?,?,?,?,?,?,?,?)');
@@ -109,12 +121,45 @@ try {
 
     $insertFoto=$pdo->prepare('INSERT INTO contestacoes_vistoria_fotos (contestacao_id,comodo_indice,lado,nome_arquivo,mime_type,conteudo) VALUES (?,?,?,?,?,?)');
     $totalFotos=0;
+    $mantidas=[]; $usadas=[]; $totalBytes=0;
+    if ($v2) {
+        $old=$pdo->prepare('SELECT id,OCTET_LENGTH(conteudo) AS tamanho FROM contestacoes_vistoria_fotos WHERE contestacao_id=?');
+        $old->execute([$id]);
+        $existentes=array_column($old->fetchAll(),'tamanho','id');
+        $temp=$pdo->prepare('SELECT tamanho FROM contestacao_upload_fotos WHERE lote_id=? AND chave=?');
+        $copy=$pdo->prepare('INSERT INTO contestacoes_vistoria_fotos (contestacao_id,comodo_indice,lado,nome_arquivo,mime_type,conteudo) SELECT ?,?,?,nome_arquivo,mime_type,conteudo FROM contestacao_upload_fotos WHERE lote_id=? AND chave=?');
+        $move=$pdo->prepare('UPDATE contestacoes_vistoria_fotos SET comodo_indice=?,lado=? WHERE contestacao_id=? AND id=?');
+    }
     foreach ($comodos as $indice=>$comodo) {
         if (!is_array($comodo)) continue;
         foreach (['entrada','saida'] as $lado) {
             $lista=is_array($comodo[$lado] ?? null)?$comodo[$lado]:[];
-            if (count($lista)>30) throw new RuntimeException('Cada lado de um cômodo permite até 30 fotos.');
+            $limite=$v2?100:30;
+            if (count($lista)>$limite) throw new RuntimeException('Limite de '.$limite.' fotos por lado.');
             foreach ($lista as $foto) {
+                if ($v2) {
+                    if (!is_array($foto)) throw new RuntimeException('Referência de foto inválida.');
+                    if (isset($foto['id'])) {
+                        $fid=filter_var($foto['id'],FILTER_VALIDATE_INT);
+                        if (!$fid || !isset($existentes[$fid]) || isset($mantidas[$fid])) throw new RuntimeException('Foto existente inválida ou duplicada.');
+                        $mantidas[$fid]=true;
+                        $totalBytes+=(int)$existentes[$fid];
+                        $move->execute([$indice,$lado,$id,$fid]);
+                    } else {
+                        $key=$foto['chave']??null;
+                        if (!is_string($key)||!preg_match('/^[a-f0-9]{64}$/D',$key)||isset($usadas[$key])) throw new RuntimeException('Referência de upload inválida ou duplicada.');
+                        $temp->execute([$lote,$key]);
+                        $tamanho=$temp->fetchColumn();
+                        if ($tamanho===false) throw new RuntimeException('Uma fotografia ainda não foi enviada.');
+                        $usadas[$key]=true;
+                        $totalBytes+=(int)$tamanho;
+                        $copy->execute([$id,$indice,$lado,$lote,$key]);
+                        if ($copy->rowCount()!==1) throw new RuntimeException('Falha ao confirmar fotografia.');
+                    }
+                    if ($totalBytes>500*1024*1024) throw new RuntimeException('A contestação ultrapassa 500 MB.');
+                    $totalFotos++;
+                    continue;
+                }
                 if (!is_array($foto) || empty($foto['data'])) continue;
                 if (!preg_match('#^data:image/(jpeg|png|webp);base64,#',$foto['data'],$m)) throw new RuntimeException('Uma das imagens possui formato inválido.');
                 $bin=base64_decode(substr($foto['data'],strpos($foto['data'],',')+1),true);
@@ -128,6 +173,11 @@ try {
                 $totalFotos++;
             }
         }
+    }
+    if ($v2) {
+        $del=$pdo->prepare('DELETE FROM contestacoes_vistoria_fotos WHERE contestacao_id=? AND id=?');
+        foreach ($existentes as $fid=>$size) if (!isset($mantidas[$fid])) $del->execute([$id,$fid]);
+        $pdo->prepare('DELETE FROM contestacao_upload_lotes WHERE id=? AND usuario_id=?')->execute([$lote,(int)$usuario['id']]);
     }
     $pdo->commit();
     registrarAuditoriaSistema('contestacoes_vistoria',$acao,$id,($acao==='criacao'?'Nova':'Atualizada').' contestação de '.$nome.'; '.$totalFotos.' foto(s).',(int)$usuario['id']);
