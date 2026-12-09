@@ -51,21 +51,35 @@ try {
         'photos' => [],
     ];
 
-    $stmtFotos = $pdo->prepare('SELECT id, comodo_indice, lado, nome_arquivo, mime_type, conteudo FROM contestacoes_vistoria_fotos WHERE contestacao_id = ? ORDER BY comodo_indice, lado, id');
-    $stmtFotos->execute([$id]);
-    $photoIndex = 0;
-    foreach ($stmtFotos->fetchAll() as $foto) {
-        $ext = $foto['mime_type'] === 'image/png' ? 'png' : 'jpg';
-        $filename = 'foto_' . $photoIndex . '.' . $ext;
-        $written = file_put_contents($photosDir . DIRECTORY_SEPARATOR . $filename, $foto['conteudo']);
-        if ($written === false || $written < 1) throw new RuntimeException('Não foi possível preparar uma das fotografias.');
-        $data['photos'][] = [
-            'room_index' => (int)$foto['comodo_indice'],
-            'side' => (string)$foto['lado'],
-            'file' => $filename,
-        ];
-        $photoIndex++;
+    $buffered = $pdo->getAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY);
+    $pdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
+    $stmt->closeCursor();
+    $stmtFotos = null;
+    try {
+        $stmtFotos = $pdo->prepare('SELECT id, comodo_indice, lado, nome_arquivo, mime_type, conteudo FROM contestacoes_vistoria_fotos WHERE contestacao_id = ? ORDER BY comodo_indice, lado, id');
+        $stmtFotos->execute([$id]);
+        $photoIndex = 0;
+        while ($foto = $stmtFotos->fetch(PDO::FETCH_ASSOC)) {
+            $ext = ['image/png' => 'png', 'image/webp' => 'webp'][$foto['mime_type']] ?? 'jpg';
+            $filename = 'foto_' . $photoIndex . '.' . $ext;
+            $written = file_put_contents($photosDir . DIRECTORY_SEPARATOR . $filename, $foto['conteudo']);
+            if ($written === false || $written < 1 || $written !== strlen($foto['conteudo'])) throw new RuntimeException('Não foi possível preparar uma das fotografias.');
+            $data['photos'][] = [
+                'room_index' => (int)$foto['comodo_indice'],
+                'side' => (string)$foto['lado'],
+                'file' => $filename,
+            ];
+            $photoIndex++;
+            unset($foto);
+        }
+    } finally {
+        try {
+            if ($stmtFotos !== null) $stmtFotos->closeCursor();
+        } finally {
+            $pdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, $buffered);
+        }
     }
+    error_log('Contestacao PDF #' . $id . ': fotos=' . $photoIndex . ', pico_php_bytes=' . memory_get_peak_usage(true));
 
     file_put_contents($input, json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
 
@@ -93,7 +107,7 @@ try {
 
     if ($exitCode !== 0 || !is_file($output) || filesize($output) < 1) {
         error_log('Contestação PDF #' . $id . ': ' . trim((string)$stderr . ' ' . (string)$stdout));
-        throw new RuntimeException('Não foi possível gerar o PDF. Confira se Python, Pillow e ReportLab estão instalados.');
+        throw new RuntimeException('Não foi possível gerar o PDF. Consulte o log do sistema para identificar a causa.');
     }
 
     registrarAuditoriaSistema('contestacoes_vistoria', 'geracao_pdf', $id, 'PDF da contestação gerado.', (int)$usuario['id']);
