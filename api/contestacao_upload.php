@@ -16,8 +16,15 @@ function cvToken(mixed $v): string {
 }
 try {
     if ($acao === 'iniciar') {
+        // Limpeza limitada por chamada; a FK remove somente as fotos temporárias.
+        try {
+            $limpos = $pdo->exec('DELETE FROM contestacao_upload_lotes WHERE expira_em <= NOW() AND criado_em <= DATE_SUB(NOW(), INTERVAL 5 DAY) ORDER BY expira_em LIMIT 10');
+            if ($limpos > 0) error_log('Contestacao upload V2: lotes expirados removidos=' . $limpos);
+        } catch (Throwable $cleanupError) {
+            error_log('Contestacao upload V2: falha na limpeza: ' . $cleanupError->getMessage());
+        }
         $lote = bin2hex(random_bytes(32));
-        $pdo->prepare('INSERT INTO contestacao_upload_lotes (id,usuario_id,expira_em) VALUES (?,?,DATE_ADD(NOW(), INTERVAL 24 HOUR))')->execute([$lote,$uid]);
+        $pdo->prepare('INSERT INTO contestacao_upload_lotes (id,usuario_id,expira_em) VALUES (?,?,DATE_ADD(NOW(), INTERVAL 5 DAY))')->execute([$lote,$uid]);
         responder(['ok'=>true,'lote'=>$lote]);
     }
     if (!in_array($acao,['foto','cancelar'],true)) throw new InvalidArgumentException('Ação inválida.');
