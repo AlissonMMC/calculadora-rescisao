@@ -14,12 +14,13 @@ try {
     if (($f['error']??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_OK) {
         json_reply(['ok'=>false,'error'=>'Upload inválido.','codigo'=>$f['error']??null],400);
     }
-    if (strtolower(pathinfo((string)$f['name'],PATHINFO_EXTENSION))!=='xlsx') {
-        json_reply(['ok'=>false,'error'=>'O arquivo precisa ser .xlsx.'],400);
+    $ext=strtolower(pathinfo((string)$f['name'],PATHINFO_EXTENSION));
+    if (!in_array($ext,['xlsx','xlsm'],true)) {
+        json_reply(['ok'=>false,'error'=>'O arquivo precisa ser .xlsx ou .xlsm.'],400);
     }
 
     $src=(string)$f['tmp_name'];
-    $work=sys_get_temp_dir().DIRECTORY_SEPARATOR.'orc_analyze_all_'.uniqid('',true).'.xlsx';
+    $work=sys_get_temp_dir().DIRECTORY_SEPARATOR.'orc_analyze_all_'.uniqid('',true).'.'.$ext;
     try {
         if (!is_uploaded_file($src) && !is_file($src)) {
             json_reply(['ok'=>false,'error'=>'O PHP recebeu o arquivo, mas o arquivo temporário não está acessível.','tmp'=>$src],500);

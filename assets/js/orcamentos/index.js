@@ -154,7 +154,7 @@ async function jsonResponse(r) {
 const filePickerName=document.getElementById('filePickerName'),filePickerHint=document.getElementById('filePickerHint');
 function resetFilePicker() {
     filePickerName.textContent='Selecionar arquivo Excel';
-    filePickerHint.textContent='Somente arquivos .xlsx';
+    filePickerHint.textContent='Arquivos .xlsx e .xlsm';
 }
 function updateFilePicker() {
     const f=file.files[0];
@@ -167,7 +167,7 @@ function updateFilePicker() {
 file.addEventListener('change',updateFilePicker);
 file.addEventListener('change',async()=> {
     filePickerName.textContent=file.files[0]?.name||'Selecionar arquivo Excel';
-    filePickerHint.textContent=file.files[0]?'Lendo arquivo e analisando abas...':'Somente arquivos .xlsx';
+    filePickerHint.textContent=file.files[0]?'Lendo arquivo e analisando abas...':'Arquivos .xlsx e .xlsm';
     clearError();
     sheet.disabled=true;
     generateBtn.disabled=true;

@@ -175,12 +175,22 @@ def recalc_input(source,job):
 def make_workbook(cfg):
     source=Path(cfg['source']);job=Path(cfg['job_dir']);requested=cfg['sheet'];settings=cfg.get('signature_settings',{})
     providers=cfg.get('providers',[])
-    wb=load_workbook(source,data_only=False)
+    macro_input=source.suffix.lower()=='.xlsm'
+    wb=load_workbook(source,data_only=False,keep_vba=False,keep_links=not macro_input)
     if requested not in wb.sheetnames:raise ValueError(f"A planilha '{requested}' não foi encontrada no arquivo.")
     src=wb[requested];structure=locate_structure(src)
     if not structure['total_row']:raise ValueError('Não foi possível localizar a linha TOTAL.')
     if not structure['material_cols']:raise ValueError('Não foi possível localizar as colunas MATERIAIS e MÃO DE OBRA.')
-    cache_path=recalc_input(source,job);cache_wb=load_workbook(cache_path,data_only=True);cache=cache_wb[requested] if requested in cache_wb.sheetnames else None
+    recalc_source=source
+    if macro_input:
+        # Never send the original macro-enabled file to LibreOffice.
+        recalc_source=job/'source_without_macros.xlsx'
+        wb.save(recalc_source)
+    cache_path=recalc_input(recalc_source,job)
+    if macro_input and cache_path==recalc_source:
+        # If recalculation fails, read the original cached values without running VBA.
+        cache_path=source
+    cache_wb=load_workbook(cache_path,data_only=True,keep_vba=False,keep_links=not macro_input);cache=cache_wb[requested] if requested in cache_wb.sheetnames else None
     copies=[wb.copy_worksheet(src),wb.copy_worksheet(src),wb.copy_worksheet(src)]
     for i,ws in enumerate(copies,1):ws.title=f'__ORC_TMP_{i}__'
     for original in list(wb.worksheets):wb.remove(original)
