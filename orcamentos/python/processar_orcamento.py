@@ -7,6 +7,7 @@ from openpyxl import load_workbook
 from openpyxl.drawing.image import Image as XLImage
 from openpyxl.utils import get_column_letter
 from openpyxl.styles import Alignment, Border
+from budget_structure import locate_structure
 
 SHEETS=["Orçamento","Orçamento 2","Orçamento 3"]
 
@@ -28,82 +29,51 @@ def plus20(v):
     if n==0:return 0
     return n+20 if n%10==0 else math.ceil(n/10)*10+10
 
-def find_exact(ws,text,max_row=None,max_col=None,start=1):
-    target=text.strip().upper(); max_row=max_row or ws.max_row; max_col=min(max_col or ws.max_column,20)
-    for row in ws.iter_rows(min_row=start,max_row=max_row,min_col=1,max_col=max_col):
-        for cell in row:
-            if str(cell.value or '').strip().upper()==target:return cell.row,cell.column
-    return None,None
-
-def _norm(v):
-    s=str(v or '').strip().upper()
-    repl=str.maketrans({'Á':'A','À':'A','Â':'A','Ã':'A','Ä':'A','É':'E','Ê':'E','Í':'I','Ó':'O','Ô':'O','Õ':'O','Ö':'O','Ú':'U','Ü':'U','Ç':'C'})
-    return s.translate(repl)
-
-def locate_structure(ws):
-    header_row=None;mat_col=None;labor_col=None;total_col=None
-    preferred_mat={'MATERIAIS','MATERIAL'}; preferred_labor={'MÃO DE OBRA','MAO DE OBRA'}
-    alias_mat=preferred_mat|{'MP','MP%','MP %','M.P.','M.P'}; alias_labor=preferred_labor|{'MO','MO%','MO %','M.O.','M.O'}
-    alias_mc=alias_lc=None
-    for r in range(1,min(ws.max_row,25)+1):
-        for c in range(1,min(ws.max_column,20)+1):
-            v=_norm(ws.cell(r,c).value)
-            if v in {_norm(x) for x in preferred_mat}: header_row=r;mat_col=c
-            elif v in {_norm(x) for x in preferred_labor}: header_row=header_row or r;labor_col=c
-            if v in {_norm(x) for x in alias_mat} and v not in {_norm(x) for x in preferred_mat}: alias_mc=c
-            if v in {_norm(x) for x in alias_labor} and v not in {_norm(x) for x in preferred_labor}: alias_lc=c
-        if mat_col and labor_col: break
-    if mat_col is None: mat_col=alias_mc
-    if labor_col is None: labor_col=alias_lc
-    if header_row is None:
-        for r in range(1,min(ws.max_row,25)+1):
-            if any(_norm(ws.cell(r,c).value) in {_norm(x) for x in alias_mat|alias_labor} for c in range(1,min(ws.max_column,20)+1)):
-                header_row=r;break
-    # A origem costuma ter MP/MO em D/E e os valores finais em F/G.
-    # Se F/G já possuem conteúdo, usa F/G como colunas finais do orçamento.
-    if ws.max_column>=7 and (mat_col!=6 or labor_col!=7):
-        f_has=any(ws.cell(r,6).value not in (None,'') for r in range(max(12,(header_row or 11)+1),min(ws.max_row,18)+1))
-        g_has=any(ws.cell(r,7).value not in (None,'') for r in range(max(12,(header_row or 11)+1),min(ws.max_row,18)+1))
-        if f_has and g_has: mat_col,labor_col=6,7
-    total_row=None; search_end=ws.max_row
-    for r in range(max(12,(header_row or 11)+1),search_end+1):
-        for c in range(1,min(ws.max_column,20)+1):
-            if _norm(ws.cell(r,c).value)=='TOTAL': total_row=r;break
-        if total_row: break
-    if total_col is None:
-        # Prefer TOTAL column header on or after the labor column.
-        hr=header_row or 11
-        for c in range((labor_col or 7),min(ws.max_column,20)+1):
-            if _norm(ws.cell(hr,c).value)=='TOTAL': total_col=c
-        if total_col is None: total_col=9
-    return {'total_row':total_row,'header_row':header_row,'material_col':mat_col,'labor_col':labor_col,'total_col':total_col,'material_cols':bool(mat_col and labor_col)}
-
 def configure(ws,cfg,provider,structure):
     nome=str(provider.get('nome',''));cpf=str(provider.get('cpf',''))
-    ws['A1']=ws['A1'].value if ws['A1'].value is not None else ''
     ws['A2']=f'Prestador de Serviços: {nome}'
     ws['A3']=f'CPF: {cpf}'
-    ws['A4']='IMOBILIARIA JAU - ORÇAMENTO'
-    # Preserve the template's merged title area; locate it dynamically.
-    title_range=None
-    for rng in list(ws.merged_cells.ranges):
-        if rng.min_row<=2 and rng.max_row>=9 and rng.min_col<=9 and rng.max_col>=4:
-            title_range=rng;break
+    if structure['layout']=='novo':
+        ws['A4']=f"Locatário: {cfg['locatario']}"
+        ws['A5']=f"Endereço: {cfg['endereco']}"
+        ws['A6']=f"Contato: {cfg['contato']}"
+        ws['A7']='Data:'
+        ws['B7']=cfg['data']
+        ws['A8']=f"Metragem: {cfg['metragem']:g} m²"
+    else:
+        ws['A4']='IMOBILIARIA JAU - ORÇAMENTO'
+        ws['A5']=f"Locatário: {cfg['locatario']}"
+        ws['A6']=f"Endereço: {cfg['endereco']}"
+        ws['A7']=f"Contato: {cfg['contato']}"
+        ws['A8']=f"Data: {cfg['data']}"
+        ws['A9']=f"Metragem: {cfg['metragem']:g} m²"
+    title_range=next((r for r in ws.merged_cells.ranges
+                      if r.min_col==4 and r.max_col==9 and r.min_row<=2 and r.max_row>=8),None)
     if title_range:
         ws.cell(title_range.min_row,title_range.min_col).value='Orçamento'
     else:
-        ws['D2']='Orçamento'
-        try:ws.merge_cells('D2:I9')
-        except Exception:pass
-    hr=structure.get('header_row') or 11;mc=structure.get('material_col') or 6;lc=structure.get('labor_col') or 7;tc=structure.get('total_col') or 9
-    ws.cell(hr,mc).value='MATERIAIS';ws.cell(hr,lc).value='MÃO DE OBRA';ws.cell(hr,tc).value='TOTAL'
-    for c in (ws.cell(hr,mc),ws.cell(hr,lc),ws.cell(hr,tc)):
-        c.alignment=copy(Alignment(horizontal='center',vertical='center',wrap_text=False))
-    ws['A5']=f"Locatário: {cfg['locatario']}";ws['A6']=f"Endereço: {cfg['endereco']}";ws['A7']=f"Contato: {cfg['contato']}";ws['A8']=f"Data: {cfg['data']}";ws['A9']=f"Metragem: {cfg['metragem']:g} m²"
-    ws.column_dimensions[get_column_letter(mc)].width=max(16.5,float(ws.column_dimensions[get_column_letter(mc)].width or 8.43))
-    ws.column_dimensions[get_column_letter(lc)].width=30.0
-    fnt=copy(ws.cell(hr,lc).font); fnt.sz=10; ws.cell(hr,lc).font=fnt
-    if tc>=1:ws.column_dimensions[get_column_letter(tc)].width=max(14,float(ws.column_dimensions[get_column_letter(tc)].width or 8.43))
+        first,last=(1,8) if structure['layout']=='novo' else (2,9)
+        ws.merge_cells(start_row=first,start_column=4,end_row=last,end_column=9)
+        ws.cell(first,4).value='Orçamento'
+    hr=structure['header_row'];mc=6;lc=7;tc=9
+    # O Excel pode agrupar F:H em uma única definição de largura.
+    # Separe as dimensões antes de ocultar H e ajustar F/G.
+    for key,dim in list(ws.column_dimensions.items()):
+        if dim.min is None or dim.max is None or dim.min==dim.max:continue
+        if dim.min<=9 and dim.max>=4:
+            del ws.column_dimensions[key]
+            for col in range(dim.min,dim.max+1):
+                letter=get_column_letter(col);single=copy(dim)
+                single.index=letter;single.min=single.max=col
+                ws.column_dimensions[letter]=single
+    for col,label in ((mc,'MATERIAIS'),(lc,'MÃO DE OBRA'),(tc,'TOTAL')):
+        cell=ws.cell(hr,col);cell.value=label
+        cell.alignment=copy(Alignment(horizontal='center',vertical='center',wrap_text=False))
+        ws.column_dimensions[get_column_letter(col)].hidden=False
+    ws.column_dimensions['F'].width=max(16.5,float(ws.column_dimensions['F'].width or 8.43))
+    ws.column_dimensions['G'].width=30.0
+    fnt=copy(ws.cell(hr,lc).font);fnt.sz=10;ws.cell(hr,lc).font=fnt
+    ws.column_dimensions['I'].width=max(14,float(ws.column_dimensions['I'].width or 8.43))
     return hr,mc,lc,tc
 
 def clean_bottom(ws,total_row):
@@ -121,7 +91,7 @@ def clean_bottom(ws,total_row):
 
 def create_signature_space(ws,total_row,settings):
     gap=max(1,min(6,int(settings.get('gap',1))));height=max(80,min(320,int(settings.get('height',150))))
-    ws.insert_rows(total_row+1,amount=gap+1)
+    # Reutilize linhas auxiliares já limpas, sem deslocar fórmulas ou dimensões.
     spacer_start=total_row+1
     signature_row=total_row+1+gap
     for r in range(spacer_start,signature_row):
@@ -152,10 +122,10 @@ def hide_aux(ws,structure,total_row):
         if col<=ws.max_column:ws.column_dimensions[get_column_letter(col)].hidden=True
     clean_bottom(ws,total_row)
 
-def apply_total(ws,total_row,mc,lc,tc):
+def apply_total(ws,total_row,mc,lc,tc,header_row):
     last=total_row-1
-    ws.cell(total_row,mc).value=f'=SUM({get_column_letter(mc)}12:{get_column_letter(mc)}{last})'
-    ws.cell(total_row,lc).value=f'=SUM({get_column_letter(lc)}12:{get_column_letter(lc)}{last})'
+    ws.cell(total_row,mc).value=f'=SUM({get_column_letter(mc)}{header_row+1}:{get_column_letter(mc)}{last})'
+    ws.cell(total_row,lc).value=f'=SUM({get_column_letter(lc)}{header_row+1}:{get_column_letter(lc)}{last})'
     ws.cell(total_row,tc).value=f'=SUM({get_column_letter(mc)}{total_row}:{get_column_letter(lc)}{total_row})'
 
 def find_soffice():
@@ -193,22 +163,29 @@ def make_workbook(cfg):
     cache_wb=load_workbook(cache_path,data_only=True,keep_vba=False,keep_links=not macro_input);cache=cache_wb[requested] if requested in cache_wb.sheetnames else None
     copies=[wb.copy_worksheet(src),wb.copy_worksheet(src),wb.copy_worksheet(src)]
     for i,ws in enumerate(copies,1):ws.title=f'__ORC_TMP_{i}__'
-    for original in list(wb.worksheets):wb.remove(original)
+    for original in list(wb.worksheets):
+        if original not in copies:wb.remove(original)
     for i,ws in enumerate(copies,1):
         s=locate_structure(ws);hr,mc,lc,tc=configure(ws,cfg,providers[i-1],s);ws.title=SHEETS[i-1]
         total=s['total_row']
-        if i in (2,3):
-            for r in range(12,total):
+        for r in range(hr+1,total):
+            if not any(ws.cell(r,col).value not in (None,'') for col in (mc,lc)):continue
+            if i in (2,3):
                 for col in (mc,lc):
-                    base=cache.cell(r,col).value if cache is not None else ws.cell(r,col).value
+                    original=ws.cell(r,col).value
+                    base=cache.cell(r,col).value if cache is not None else original
+                    if original not in (None,'') and num(base) is None:
+                        raise ValueError(f'Não foi possível calcular o valor da célula {get_column_letter(col)}{r}. Confira as fórmulas da planilha.')
                     ws.cell(r,col).value=plus10(base) if i==2 else plus20(base)
-        apply_total(ws,total,mc,lc,tc)
+            ws.cell(r,tc).value=f'=SUM({get_column_letter(mc)}{r}:{get_column_letter(lc)}{r})'
+        apply_total(ws,total,mc,lc,tc,hr)
         hide_aux(ws,s,total)
         sigrow=create_signature_space(ws,total,settings);insert_image(ws,cfg.get('images',{}).get(str(i)),sigrow,settings)
         # Remove accidental bottom border in surrounding signature area.
         for r in range(total+1,sigrow+1):
             for c in range(1,ws.max_column+1):
                 ws.cell(r,c).border=copy(Border())
+        ws.print_area=f'A1:I{sigrow}'
         ws.page_setup.fitToWidth=1;ws.page_setup.fitToHeight=0;ws.sheet_properties.pageSetUpPr.fitToPage=True;ws.print_options.horizontalCentered=False
     wb._sheets=copies
     out=job/'Planilha de Acionamento.xlsx';wb.calculation.fullCalcOnLoad=True;wb.calculation.forceFullCalc=True;wb.save(out);cache_wb.close();wb.close();return out

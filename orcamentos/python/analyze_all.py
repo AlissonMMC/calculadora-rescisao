@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Optional
 
 import openpyxl
+from budget_structure import locate_structure
 
 # O Apache/CMD do Windows pode usar uma página de código diferente de UTF-8.
 # O JSON vai para stdout; usando ASCII escapado evitamos que nomes como
@@ -147,98 +148,12 @@ def find_text(ws, target: str, start_row: int = 1, end_row: Optional[int] = None
 
 
 def detect_headers(ws):
-    # Regras normalizadas para aceitar MATERIAIS/MO, MP/MO, MP%/MO%, M.O., etc.
-    material_aliases = {"MATERIAIS", "MATERIAL", "MP", "MP PERC"}
-    labor_aliases = {"MAO DE OBRA", "MO", "MO PERC"}
-
-    candidates = []
-    for r in range(1, min(ws.max_row, 25) + 1):
-        vals = {c: norm(ws.cell(r, c).value) for c in range(1, min(ws.max_column, 20) + 1)}
-        mats = [c for c, v in vals.items() if v in material_aliases]
-        labs = [c for c, v in vals.items() if v in labor_aliases]
-        totals = [c for c, v in vals.items() if v == "TOTAL"]
-        if mats and labs:
-            # Prioridade máxima para F/G, que são as colunas finais do orçamento.
-            score = 100 if 6 in mats and 7 in labs else 0
-            score += 20 if any(abs(m - l) == 1 for m in mats for l in labs) else 0
-            candidates.append((score, r, mats, labs, totals))
-
-    if candidates:
-        _, header_row, mats, labs, totals = sorted(candidates, key=lambda x: (x[0], x[1]), reverse=True)[0]
-        material_col = 6 if 6 in mats else mats[0]
-        labor_col = 7 if 7 in labs else labs[0]
-        material_header = str(ws.cell(header_row, material_col).value or "").strip()
-        labor_header = str(ws.cell(header_row, labor_col).value or "").strip()
-        total_col = max(totals) if totals else 9
-        # Se a planilha tem MP/MO em D/E e MATERIAIS/MÃO DE OBRA em F/G, F/G vencem.
-        if 6 in mats and 7 in labs:
-            material_col, labor_col = 6, 7
-        return {
-            "header_row": header_row,
-            "material_col": material_col,
-            "labor_col": labor_col,
-            "total_col": total_col,
-            "material_header": material_header,
-            "labor_header": labor_header,
-            "recognized_material": material_header,
-            "recognized_labor": labor_header,
-        }
-
-    # Fallback: procura independentemente, ainda priorizando F/G.
-    material = labor = None
-    material_header = labor_header = None
-    header_row = None
-    total_cols = []
-    for r in range(1, min(ws.max_row, 25) + 1):
-        for c in range(1, min(ws.max_column, 20) + 1):
-            v = norm(ws.cell(r, c).value)
-            if material is None and v in material_aliases:
-                header_row, material = r, c
-                material_header = str(ws.cell(r, c).value or "").strip()
-            if labor is None and v in labor_aliases:
-                header_row = header_row or r
-                labor = c
-                labor_header = str(ws.cell(r, c).value or "").strip()
-            if v == "TOTAL":
-                total_cols.append(c)
-        if material and labor:
-            break
-    if material == 6 and labor == 7:
-        pass
-    elif ws.max_column >= 7:
-        # Se F/G têm dados, eles são as colunas monetárias finais.
-        data_rows = range(max(12, (header_row or 11) + 1), min(ws.max_row, 25) + 1)
-        if any(ws.cell(r, 6).value not in (None, "") for r in data_rows) and any(ws.cell(r, 7).value not in (None, "") for r in data_rows):
-            material, labor = 6, 7
-            material_header = material_header or "MATERIAIS"
-            labor_header = labor_header or "MÃO DE OBRA"
-    return {
-        "header_row": header_row,
-        "material_col": material,
-        "labor_col": labor,
-        "total_col": max(total_cols) if total_cols else 9,
-        "material_header": material_header,
-        "labor_header": labor_header,
-        "recognized_material": material_header,
-        "recognized_labor": labor_header,
-    }
-
-
-def find_final_total_row(ws, header_row: Optional[int]):
-    start = max(12, (header_row or 11) + 1)
-    end = ws.max_row
-    for r in range(start, end + 1):
-        if norm(ws.cell(r, 1).value) == "TOTAL":
-            return r
-        for c in range(1, min(ws.max_column, 20) + 1):
-            if norm(ws.cell(r, c).value) == "TOTAL":
-                return r
-    return None
+    return locate_structure(ws)
 
 
 def build_meta(ws):
     h = detect_headers(ws)
-    total_row = find_final_total_row(ws, h.get("header_row"))
+    total_row = h["total_row"]
     cache: dict[str, Optional[float]] = {}
 
     items = []
@@ -246,7 +161,7 @@ def build_meta(ws):
     found_mat = found_lab = found_total = False
 
     if total_row and h.get("material_col") and h.get("labor_col"):
-        for r in range(12, total_row):
+        for r in range(h['header_row'] + 1, total_row):
             a_raw = ws.cell(r, h["material_col"]).value
             b_raw = ws.cell(r, h["labor_col"]).value
             t_raw = ws.cell(r, h.get("total_col") or 9).value
@@ -283,7 +198,8 @@ def build_meta(ws):
         "labor_col": h.get("labor_col"),
         "total_col": h.get("total_col") or 9,
         "header_row": h.get("header_row"),
-        "items": max(0, total_row - 12) if total_row else 0,
+        "items": len(items),
+        "layout": h["layout"],
         "materials": materials_sum if found_mat else None,
         "labor": labor_sum if found_lab else None,
         "total": total_sum if found_total or found_mat or found_lab else None,
@@ -307,7 +223,7 @@ def main() -> int:
         print(json.dumps({"ok": False, "error": "Arquivo não encontrado."}, ensure_ascii=True))
         return 1
     try:
-        wb = openpyxl.load_workbook(path, read_only=True, data_only=False, keep_links=False)
+        wb = openpyxl.load_workbook(path, read_only=False, data_only=False, keep_links=False)
         sheets = [build_meta(ws) for ws in wb.worksheets]
         wb.close()
         print(json.dumps({"ok": True, "sheets": sheets}, ensure_ascii=True, allow_nan=False))

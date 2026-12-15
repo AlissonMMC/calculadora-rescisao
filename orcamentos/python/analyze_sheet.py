@@ -20,7 +20,7 @@ def main():
         print(json.dumps({"ok": False, "error": "Índice da aba inválido."}, ensure_ascii=False))
         return 1
     try:
-        wb = openpyxl.load_workbook(path, read_only=True, data_only=False, keep_links=False)
+        wb = openpyxl.load_workbook(path, read_only=False, data_only=False, keep_links=False)
         if index < 0 or index >= len(wb.worksheets):
             print(json.dumps({"ok": False, "error": f"A aba de índice {index} não existe."}, ensure_ascii=False))
             wb.close()
