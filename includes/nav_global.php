@@ -206,6 +206,6 @@ $appPath = $appPath === '/' ? '' : $appPath;
 <script src="<?= htmlspecialchars($appPath . '/assets/js/themes/natal-audio.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>
 
 <script src="<?= htmlspecialchars($appPath . '/assets/js/themes/aniversario.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>
-<script src="<?= htmlspecialchars($appPath . '/assets/js/themes/reveillon.js?v=2027-baloes', ENT_QUOTES, 'UTF-8') ?>" defer></script>
+<script src="<?= htmlspecialchars($appPath . '/assets/js/themes/reveillon.js?v=2027-baloes-2', ENT_QUOTES, 'UTF-8') ?>" defer></script>
 
 <script src="<?= htmlspecialchars($appPath . '/assets/js/core/theme-global.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>

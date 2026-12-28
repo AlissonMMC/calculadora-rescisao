@@ -75,6 +75,7 @@
         group.className = 'rv-balloons';
         sky.append(group);
 
+        const celebrationMs = 4000;
         const compact = innerWidth < 640;
         const lanes = compact ? [6, 16, 4, 14, 8] : [6, 20, 13, 4, 22, 15, 8, 19, 5];
         const size = Math.min(innerWidth * (compact ? .1 : .075), innerHeight * .14, 110);
@@ -96,8 +97,8 @@
                     { transform: `translate(${-50 - drift}%, -77vh) rotate(${-tilt}deg)`, offset: .64 },
                     { transform: `translate(${-50 + drift}%, calc(-103vh - 100%)) rotate(${tilt}deg)` }
                 ], {
-                    delay: i * 1250 / (lanes.length - 1) + Math.random() * 120,
-                    duration: 3050 + Math.random() * 700,
+                    delay: celebrationMs * (.24 * i / (lanes.length - 1) + Math.random() * .02),
+                    duration: celebrationMs * (.59 + Math.random() * .13),
                     fill: 'both'
                 });
             }
@@ -113,7 +114,7 @@
             { transform: 'translate(-50%, -51%) rotate(1deg)', offset: .61, easing: 'ease-in' },
             { transform: 'translate(-50%, calc(-55vh - 100%)) rotate(-3deg)', offset: .91 },
             { transform: 'translate(-50%, calc(-55vh - 100%)) rotate(-3deg)' }
-        ], 5200).onfinish = () => group.remove();
+        ], celebrationMs).onfinish = () => group.remove();
     }
 
     document.addEventListener('global-save-success', event => {
