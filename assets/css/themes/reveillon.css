@@ -46,6 +46,33 @@
         pointer-events: none;
         z-index: 1101;
     }
+    .rv-balloons {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        user-select: none;
+    }
+    .rv-balloon {
+        position: absolute;
+        top: 100%;
+        aspect-ratio: 120 / 248;
+        background: url('../../images/themes/reveillon-balao.svg') center / contain no-repeat;
+    }
+    .rv-balloon.rv-silver {
+        filter: grayscale(1) contrast(1.2) brightness(.96);
+    }
+    .rv-greeting {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: min(54vw, 65vh, 530px);
+        aspect-ratio: 580 / 358;
+        background: url('../../images/themes/reveillon-feliz-2027.svg') center / contain no-repeat;
+        filter: drop-shadow(0 4px 6px rgba(43, 32, 14, .22));
+    }
+    @media (max-width: 639px) {
+        .rv-greeting { width: min(69vw, 70vh); }
+    }
     .rv-sky i {
         position: absolute;
         border-radius: 50%;

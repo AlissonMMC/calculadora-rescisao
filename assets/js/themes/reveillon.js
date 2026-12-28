@@ -3,6 +3,8 @@
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const colors = ['#c99831', '#a1aaba', '#eed192', '#fff'];
     let clock, sky, timer, fireworks;
+    // O POST de Fotos Word/PDF recarrega a página antes da consulta do tema.
+    let pendingSuccess = !!document.querySelector('[data-generation-success="fotos_word"]');
 
     function tick() {
         const seconds = Math.max(0, Math.ceil((midnight - Date.now()) / 1000));
@@ -66,12 +68,74 @@
         }
     }
 
+    function celebrate() {
+        if (!sky || motion.matches) return;
+        sky.querySelector('.rv-balloons')?.remove();
+        const group = document.createElement('div');
+        group.className = 'rv-balloons';
+        sky.append(group);
+
+        const compact = innerWidth < 640;
+        const lanes = compact ? [6, 16, 4, 14, 8] : [6, 20, 13, 4, 22, 15, 8, 19, 5];
+        const size = Math.min(innerWidth * (compact ? .1 : .075), innerHeight * .14, 110);
+        lanes.forEach((lane, i) => {
+            for (const side of [-1, 1]) {
+                const balloon = document.createElement('div');
+                const silver = (i % 2 === 0) === (side === 1);
+                balloon.className = silver ? 'rv-balloon rv-silver' : 'rv-balloon';
+                const inset = lane + Math.random() * 2 - 1;
+                balloon.style.left = (side === -1 ? inset : 100 - inset) + '%';
+                balloon.style.width = size * (.72 + Math.random() * .38) + 'px';
+                group.append(balloon);
+
+                const drift = side * (12 + Math.random() * 20);
+                const tilt = side * (4 + Math.random() * 5);
+                balloon.animate([
+                    { transform: `translate(-50%, 0) rotate(${-tilt}deg)` },
+                    { transform: `translate(${-50 + drift}%, -34vh) rotate(${tilt}deg)`, offset: .29 },
+                    { transform: `translate(${-50 - drift}%, -77vh) rotate(${-tilt}deg)`, offset: .64 },
+                    { transform: `translate(${-50 + drift}%, calc(-103vh - 100%)) rotate(${tilt}deg)` }
+                ], {
+                    delay: i * 1250 / (lanes.length - 1) + Math.random() * 120,
+                    duration: 3050 + Math.random() * 700,
+                    fill: 'both'
+                });
+            }
+        });
+
+        const greeting = document.createElement('div');
+        greeting.className = 'rv-greeting';
+        group.append(greeting);
+        greeting.animate([
+            { transform: 'translate(-50%, 52vh) rotate(-5deg)', easing: 'ease-out' },
+            { transform: 'translate(-50%, -46%) rotate(2deg)', offset: .25, easing: 'ease-in-out' },
+            { transform: 'translate(-50%, -54%) rotate(-1.5deg)', offset: .45, easing: 'ease-in-out' },
+            { transform: 'translate(-50%, -51%) rotate(1deg)', offset: .61, easing: 'ease-in' },
+            { transform: 'translate(-50%, calc(-55vh - 100%)) rotate(-3deg)', offset: .91 },
+            { transform: 'translate(-50%, calc(-55vh - 100%)) rotate(-3deg)' }
+        ], 5200).onfinish = () => group.remove();
+    }
+
+    document.addEventListener('global-save-success', event => {
+        if (!['rescisao', 'orcamento', 'contestacao', 'fotos_word'].includes(event.detail?.modulo)) return;
+        const theme = document.documentElement.dataset.eventTheme;
+        if (motion.matches || (theme && theme !== 'reveillon')) return;
+        if (!theme || document.hidden) {
+            pendingSuccess = true;
+            return;
+        }
+        celebrate();
+    });
+
     function refresh() {
         clearTimeout(timer);
         clearInterval(fireworks);
         clock?.remove();
         sky?.remove();
-        if (document.hidden || document.documentElement.dataset.eventTheme !== 'reveillon') return;
+        sky = null;
+        const theme = document.documentElement.dataset.eventTheme;
+        if (motion.matches || (theme && theme !== 'reveillon')) pendingSuccess = false;
+        if (document.hidden || theme !== 'reveillon') return;
 
         clock = document.createElement('span');
         clock.className = 'rv-clock';
@@ -84,6 +148,10 @@
         sky.className = 'rv-sky';
         sky.setAttribute('aria-hidden', 'true');
         document.body.append(sky);
+        if (pendingSuccess) {
+            pendingSuccess = false;
+            celebrate();
+        }
         stars();
         burst();
         fireworks = setInterval(burst, 3900);

@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 580 358">
+  <title>Feliz 2027</title>
+  <defs>
+    <linearGradient id="prata" gradientUnits="userSpaceOnUse" x1="0" y1="29" x2="8" y2="126">
+      <stop stop-color="#66778f"/>
+      <stop offset=".09" stop-color="#f9feff"/>
+      <stop offset=".24" stop-color="#c5d2df"/>
+      <stop offset=".43" stop-color="#f9fdff"/>
+      <stop offset=".50" stop-color="#9baac1"/>
+      <stop offset=".54" stop-color="#63718c"/>
+      <stop offset=".68" stop-color="#bbc6d7"/>
+      <stop offset=".87" stop-color="#fff"/>
+      <stop offset="1" stop-color="#8490a8"/>
+    </linearGradient>
+    <linearGradient id="ouro" gradientUnits="userSpaceOnUse" x1="0" y1="150" x2="12" y2="306">
+      <stop stop-color="#a55a09"/>
+      <stop offset=".09" stop-color="#fff3a5"/>
+      <stop offset=".23" stop-color="#ffce4f"/>
+      <stop offset=".39" stop-color="#fff7b8"/>
+      <stop offset=".48" stop-color="#e69414"/>
+      <stop offset=".53" stop-color="#9e5109"/>
+      <stop offset=".67" stop-color="#ee9c0d"/>
+      <stop offset=".81" stop-color="#ffdc64"/>
+      <stop offset=".93" stop-color="#fff2a0"/>
+      <stop offset="1" stop-color="#d5800b"/>
+    </linearGradient>
+    <g id="feliz">
+      <path d="M109 121V49H164M109 85H147" transform="rotate(-9 135 85)"/>
+      <path d="M257 39H202V113H258M202 76H243" transform="rotate(-3 230 76)"/>
+      <path d="M297 34V109H347" transform="rotate(2 320 72)"/>
+      <path d="M383 40Q380 75 384 112" transform="rotate(5 383 76)"/>
+      <path d="M430 47H495L428 119H495" transform="rotate(8 460 83)"/>
+    </g>
+    <path id="dois" d="M43 205C51 164 126 164 126 209C126 242 72 250 41 297Q78 294 130 297"/>
+    <g id="ano">
+      <use xlink:href="#dois" transform="rotate(-6 85 238)"/>
+      <ellipse cx="222" cy="230" rx="45" ry="63" transform="rotate(4 222 230)"/>
+      <use xlink:href="#dois" transform="translate(275 -5) rotate(2 85 238)"/>
+      <path d="M452 180Q499 175 538 180Q492 232 481 299" transform="rotate(7 495 239)"/>
+    </g>
+    <path id="reflexo" d="M34 201Q44 172 78 169M89 169L96 170M92 237Q48 261 32 292M79 283H119"/>
+    <path id="estrela" d="M0-21Q1-2 16 0Q1 2 0 21Q-1 2-16 0Q-1-2 0-21"/>
+  </defs>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <use xlink:href="#feliz" stroke="#49556b" stroke-width="31" y="2"/>
+    <use xlink:href="#feliz" stroke="#dce4f0" stroke-width="29"/>
+    <use xlink:href="#feliz" stroke="#8495ab" stroke-width="26" y="1"/>
+    <use xlink:href="#feliz" stroke="url(#prata)" stroke-width="24" x="-1" y="-2"/>
+    <use xlink:href="#feliz" stroke="url(#prata)" stroke-width="14" x="-2" y="-5"/>
+    <g stroke="white" stroke-width="4" opacity=".93">
+      <path d="M102 110V52Q102 42 112 42H149M158 42H161M111 78H138" transform="rotate(-9 135 85)"/>
+      <path d="M247 32H204Q195 32 195 42V89M195 97V102M206 69H233M212 106H241" transform="rotate(-3 230 76)"/>
+      <path d="M290 33V39M290 48V94M299 102H331"/>
+      <path d="M379 38Q376 50 374 80M374 89V93"/>
+      <path d="M428 40H480M475 59L427 111M450 112H489" transform="rotate(8 460 83)"/>
+    </g>
+    <use xlink:href="#ano" stroke="#82440c" stroke-width="42" y="3"/>
+    <use xlink:href="#ano" stroke="#ffdc72" stroke-width="40"/>
+    <use xlink:href="#ano" stroke="#b46406" stroke-width="37" y="2"/>
+    <use xlink:href="#ano" stroke="url(#ouro)" stroke-width="34" x="-1" y="-2"/>
+    <use xlink:href="#ano" stroke="url(#ouro)" stroke-width="22" x="-3" y="-6"/>
+    <g stroke="#ffffe4" stroke-width="5" opacity=".94">
+      <use xlink:href="#reflexo" transform="rotate(-6 85 238)"/>
+      <path d="M167 220C171 177 195 155 224 156M237 158L242 160M193 271C214 298 250 271 253 247" transform="rotate(4 222 230)"/>
+      <use xlink:href="#reflexo" transform="translate(275 -5) rotate(2 85 238)"/>
+      <path d="M449 169Q471 165 507 167M517 168L524 169M515 190Q481 234 474 272M472 282L471 289" transform="rotate(7 495 239)"/>
+    </g>
+  </g>
+  <g fill="#e8b343">
+    <use xlink:href="#estrela" transform="translate(48 103)"/>
+    <use xlink:href="#estrela" transform="translate(533 60) scale(.75)"/>
+  </g>
+  <g fill="white">
+    <use xlink:href="#estrela" transform="translate(113 186)"/>
+    <use xlink:href="#estrela" transform="translate(244 35) scale(.7)"/>
+    <use xlink:href="#estrela" transform="translate(463 164) scale(.88)"/>
+    <use xlink:href="#estrela" transform="translate(386 282) scale(.56)"/>
+  </g>
+</svg>

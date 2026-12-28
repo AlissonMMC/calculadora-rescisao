@@ -412,7 +412,7 @@ if ($resultado === null) {
     <?php endif; ?>
 
     <?php if (is_array($resultado)): ?>
-        <section class="photo-word-result">
+        <section class="photo-word-result"<?= !empty($geracaoConcluida) ? ' data-generation-success="fotos_word"' : '' ?>>
             <div class="photo-word-result-icon" aria-hidden="true">✓</div>
             <div class="photo-word-result-copy">
                 <strong>Documentos gerados com sucesso</strong>
