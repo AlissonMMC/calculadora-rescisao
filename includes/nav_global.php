@@ -208,4 +208,4 @@ $appPath = $appPath === '/' ? '' : $appPath;
 <script src="<?= htmlspecialchars($appPath . '/assets/js/themes/aniversario.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>
 <script data-user="<?= (int)($navUser['id'] ?? 0) ?>" src="<?= htmlspecialchars($appPath . '/assets/js/themes/reveillon.js?v=2027-festa-2', ENT_QUOTES, 'UTF-8') ?>" defer></script>
 
-<script src="<?= htmlspecialchars($appPath . '/assets/js/core/theme-global.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>
+<script src="<?= htmlspecialchars($appPath . '/assets/js/core/theme-global.js?v=2027-reveillon', ENT_QUOTES, 'UTF-8') ?>" defer></script>
