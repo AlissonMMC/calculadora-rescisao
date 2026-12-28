@@ -11,7 +11,7 @@
     const read = key => { try { return localStorage.getItem(prefix + key); } catch { return null; } };
     const write = (key, value) => { try { localStorage.setItem(prefix + key, value); } catch {} };
     const sounds = {};
-    let panel, intro, introTimer, meteorTimer, toastTimer, toast, lastSpark = 0, lastShow = -5000;
+    let panel, intro, introTimer, meteorTimer, lastSpark = 0, lastShow = -5000;
     let music = Number(read('music')) || 0;
     let effects = Number(read('effects')) || 0;
 
@@ -46,7 +46,6 @@
                 if (key !== 'musica') sound.volume = effects / 100 * (key === 'fogos' ? .35 : 1);
             }
         };
-        fx.onchange = () => play('brinde');
         play('musica');
     }
 
@@ -83,21 +82,6 @@
             {opacity:0,transform:'rotate(-22deg)'},{opacity:.95,offset:.25},
             {opacity:0,transform:'translate(-38vw,15vw) rotate(-22deg)'}
         ], 1300, 0, 'rv-meteor'), 13500);
-        toast = document.createElement('div');
-        toast.className = 'rv-toast';
-        toast.innerHTML = '<svg viewBox="0 0 100 100" width="68" height="68"><g stroke="#bb903d" stroke-width="3" fill="none" stroke-linecap="round"><path fill="#ffda64" d="M20 30H44Q43 55 32 55T20 30"/><path d="M18 10H46L44 30H20ZM32 55V80M21 80H43"/><path stroke="white" d="M25 35L27 43"/></g></svg>';
-        toast.append(toast.firstChild.cloneNode(true));
-        sky.append(toast);
-        const clink = () => {
-            [...toast.children].forEach((glass,i) => glass.animate([
-                { transform:'rotate(0deg)' }, {transform:'rotate('+(i ? -22 : 22)+'deg)',offset:.4},
-                {transform:'rotate(0deg)'}
-            ], 1250));
-            const current = toast;
-            setTimeout(() => { if (current === toast && sky) play('brinde'); }, 500);
-        };
-        clink();
-        toastTimer = setInterval(clink, 45000);
     }
 
     function closeIntro() {
@@ -264,7 +248,6 @@
     function refresh() {
         closeIntro();
         clearInterval(meteorTimer);
-        clearInterval(toastTimer);
         panel?.remove();
         panel = null;
         Object.values(sounds).forEach(sound => sound.pause());

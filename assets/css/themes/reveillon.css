@@ -164,9 +164,6 @@
         width: 105px; height: 2px; background: linear-gradient(90deg,#efae18,#fff7be,transparent);
         transform-origin: left;
     }
-    .rv-toast { position: absolute; bottom: 3px; right: 105px; display: flex; }
-    .rv-toast svg { transform-origin: 32% 82%; }
-    .rv-toast svg + svg { margin-left: -19px; }
     .rv-opening {
         position: fixed; inset: 0; z-index: 1100; color: white;
         display: grid; place-items: center; text-align: center;
