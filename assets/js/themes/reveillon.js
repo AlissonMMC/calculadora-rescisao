@@ -6,6 +6,133 @@
     // O POST de Fotos Word/PDF recarrega a página antes da consulta do tema.
     let pendingSuccess = !!document.querySelector('[data-generation-success="fotos_word"]');
 
+    const script = document.currentScript;
+    const prefix = 'rv27:' + (script.dataset.user || 'local') + ':';
+    const read = key => { try { return localStorage.getItem(prefix + key); } catch { return null; } };
+    const write = (key, value) => { try { localStorage.setItem(prefix + key, value); } catch {} };
+    const sounds = {};
+    let panel, intro, introTimer, meteorTimer, toastTimer, toast, lastSpark = 0, lastShow = -5000;
+    let music = Number(read('music')) || 0;
+    let effects = Number(read('effects')) || 0;
+
+    function play(name) {
+        const volume = name === 'musica' ? music : effects;
+        if (!volume || document.hidden || !panel) return;
+        const sound = sounds[name] ??= new Audio(new URL('../../audio/rv-' + name + '.mp3', script.src));
+        sound.loop = name === 'musica';
+        sound.volume = volume / 100 * (name === 'fogos' ? .35 : 1);
+        if (!sound.loop) sound.currentTime = 0;
+        sound.play().catch(() => {});
+    }
+
+    function controls() {
+        panel = document.createElement('details');
+        panel.className = 'rv-controls';
+        panel.innerHTML = '<summary>♫ Áudio</summary><div><label>Música <input type="range" min="0" max="100"></label><label>Efeitos <input type="range" min="0" max="100"></label><small>Deslize para a esquerda para silenciar.</small></div>';
+        document.body.append(panel);
+        const [song, fx] = panel.querySelectorAll('input');
+        song.value = music;
+        fx.value = effects;
+        song.oninput = () => {
+            music = Number(song.value);
+            write('music', music);
+            if (music) play('musica');
+            else sounds.musica?.pause();
+        };
+        fx.oninput = () => {
+            effects = Number(fx.value);
+            write('effects', effects);
+            for (const [key, sound] of Object.entries(sounds)) {
+                if (key !== 'musica') sound.volume = effects / 100 * (key === 'fogos' ? .35 : 1);
+            }
+        };
+        fx.onchange = () => play('brinde');
+        play('musica');
+    }
+
+    document.addEventListener('pointerdown', e => {
+        if (!panel) return;
+        if (!panel.contains(e.target)) panel.open = false;
+        if (!sounds.musica || sounds.musica.paused) play('musica');
+    });
+    document.addEventListener('pointermove', e => {
+        if (!sky || e.pointerType !== 'mouse' || performance.now() - lastSpark < 70 ||
+            e.target.closest('input,textarea,select,[contenteditable]')) return;
+        lastSpark = performance.now();
+        particle(e.clientX / innerWidth * 100, e.clientY / innerHeight * 100, 0, [
+            {opacity:.85, transform:'scale(1.4)'}, {opacity:0, transform:'translateY(14px) scale(.2)'}
+        ], 430, 0, 'spark');
+    });
+
+    function showFireworks() {
+        if (!sky || performance.now() - lastShow < 3500) return;
+        lastShow = performance.now();
+        [18, 80, 35, 67, 50].forEach((x,i) => burst(i * 400, x));
+    }
+
+    function decorations() {
+        for (let i = 0; i < 28; i++) {
+            const drop = document.createElement('i');
+            drop.className = 'rv-gold';
+            drop.style.left = ((i % 2 ? 91 : 0) + Math.random() * 9) + '%';
+            sky.append(drop);
+            drop.animate([{opacity:0},{opacity:.65,offset:.2},{opacity:0,transform:'translate(8px,102vh) rotate(300deg)'}],
+                {duration:6500 + Math.random()*4500,delay:-Math.random()*9000,iterations:Infinity});
+        }
+        meteorTimer = setInterval(() => particle(64 + Math.random()*30, 4, 2, [
+            {opacity:0,transform:'rotate(-22deg)'},{opacity:.95,offset:.25},
+            {opacity:0,transform:'translate(-38vw,15vw) rotate(-22deg)'}
+        ], 1300, 0, 'rv-meteor'), 13500);
+        toast = document.createElement('div');
+        toast.className = 'rv-toast';
+        toast.innerHTML = '<svg viewBox="0 0 100 100" width="68" height="68"><g stroke="#bb903d" stroke-width="3" fill="none" stroke-linecap="round"><path fill="#ffda64" d="M20 30H44Q43 55 32 55T20 30"/><path d="M18 10H46L44 30H20ZM32 55V80M21 80H43"/><path stroke="white" d="M25 35L27 43"/></g></svg>';
+        toast.append(toast.firstChild.cloneNode(true));
+        sky.append(toast);
+        const clink = () => {
+            [...toast.children].forEach((glass,i) => glass.animate([
+                { transform:'rotate(0deg)' }, {transform:'rotate('+(i ? -22 : 22)+'deg)',offset:.4},
+                {transform:'rotate(0deg)'}
+            ], 1250));
+            const current = toast;
+            setTimeout(() => { if (current === toast && sky) play('brinde'); }, 500);
+        };
+        clink();
+        toastTimer = setInterval(clink, 45000);
+    }
+
+    function closeIntro() {
+        clearTimeout(introTimer);
+        intro?.remove();
+        intro = null;
+    }
+
+    function opening() {
+        const day = new Date().toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'});
+        if (read('intro') === day || pendingSuccess || !document.body) return;
+        write('intro', day);
+        intro = document.createElement('div');
+        intro.className = 'rv-opening';
+        intro.innerHTML = '<div class="rv-wishes"><div class="rv-greeting"></div><strong>Feliz Ano Novo!</strong><p>Que 2027 seja um ano de conquistas, prosperidade e realizações para toda a equipe Abilio Areia.</p></div><button type="button">Pular</button>';
+        document.body.append(intro);
+        intro.querySelector('button').onclick = closeIntro;
+        introTimer = setTimeout(closeIntro, 5000);
+        burst(200, 23);
+        burst(650, 77);
+        const current = intro;
+        setTimeout(() => {
+            if (intro !== current || !sky) return;
+            for (let i = 0; i < 70; i++) particle(Math.random()*100, -2, i, [
+                {opacity:1},{opacity:0,transform:'translate(28px,94vh) rotate(520deg)'}
+            ], 2100, Math.random()*450);
+        }, 3500);
+    }
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') {
+            closeIntro();
+            if (panel) panel.open = false;
+        }
+    });
+
     function tick() {
         const seconds = Math.max(0, Math.ceil((midnight - Date.now()) / 1000));
         const time = [3600, 60, 1].map(unit =>
@@ -27,8 +154,10 @@
 
     let right = true;
 
-    function burst(delay = 0) {
-        const x = right ? 94 : 6;
+    function burst(delay = 0, position) {
+        const current = sky;
+        setTimeout(() => { if (current === sky && sky) play('fogos'); }, delay + 800);
+        const x = position ?? (right ? 94 : 6);
         right = !right;
         const y = 14 + Math.random() * 16;
         const size = Math.min(innerWidth * .085, 115);
@@ -75,6 +204,9 @@
         group.className = 'rv-balloons';
         sky.append(group);
 
+        closeIntro();
+        burst(0, 32);
+        burst(550, 68);
         const celebrationMs = 4000;
         const compact = innerWidth < 640;
         const lanes = compact ? [6, 16, 4, 14, 8] : [6, 20, 13, 4, 22, 15, 8, 19, 5];
@@ -120,6 +252,7 @@
     document.addEventListener('global-save-success', event => {
         if (!['rescisao', 'orcamento', 'contestacao', 'fotos_word'].includes(event.detail?.modulo)) return;
         const theme = document.documentElement.dataset.eventTheme;
+        if (theme === 'reveillon') play('rolha');
         if (motion.matches || (theme && theme !== 'reveillon')) return;
         if (!theme || document.hidden) {
             pendingSuccess = true;
@@ -129,6 +262,12 @@
     });
 
     function refresh() {
+        closeIntro();
+        clearInterval(meteorTimer);
+        clearInterval(toastTimer);
+        panel?.remove();
+        panel = null;
+        Object.values(sounds).forEach(sound => sound.pause());
         clearTimeout(timer);
         clearInterval(fireworks);
         clock?.remove();
@@ -138,9 +277,12 @@
         if (motion.matches || (theme && theme !== 'reveillon')) pendingSuccess = false;
         if (document.hidden || theme !== 'reveillon') return;
 
-        clock = document.createElement('span');
+        controls();
+        clock = document.createElement('button');
+        clock.type = 'button';
+        clock.onclick = showFireworks;
         clock.className = 'rv-clock';
-        clock.title = 'Horário de Brasília';
+        clock.title = 'Horário de Brasília · Clique para soltar fogos';
         document.querySelector('.global-topbar-left')?.after(clock);
         tick();
         if (motion.matches || !Element.prototype.animate) return;
@@ -149,17 +291,21 @@
         sky.className = 'rv-sky';
         sky.setAttribute('aria-hidden', 'true');
         document.body.append(sky);
+        decorations();
+        opening();
         if (pendingSuccess) {
             pendingSuccess = false;
+            play('rolha');
             celebrate();
         }
         stars();
-        burst();
+        if (!intro) burst();
         fireworks = setInterval(burst, 3900);
         try {
             if (sessionStorage.getItem('rv2027-v2')) return;
             sessionStorage.setItem('rv2027-v2', '1');
         } catch { return; }
+        if (intro) return;
         burst(600);
         for (let i = 0; i < 76; i++) {
             particle(Math.random() * 100, -2, i, [
