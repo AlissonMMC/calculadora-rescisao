@@ -100,6 +100,7 @@ $appPath = $appPath === '/' ? '' : $appPath;
 <link rel="stylesheet" href="<?= htmlspecialchars($appPath . '/assets/css/themes/event-base.css', ENT_QUOTES, 'UTF-8') ?>">
 <link rel="stylesheet" href="<?= htmlspecialchars($appPath . '/assets/css/themes/natal.css', ENT_QUOTES, 'UTF-8') ?>">
 <link rel="stylesheet" href="<?= htmlspecialchars($appPath . '/assets/css/themes/aniversario.css', ENT_QUOTES, 'UTF-8') ?>">
+<link rel="stylesheet" href="<?= htmlspecialchars($appPath . '/assets/css/themes/reveillon.css', ENT_QUOTES, 'UTF-8') ?>">
 
 
 <div class="global-mobilebar">
@@ -205,5 +206,6 @@ $appPath = $appPath === '/' ? '' : $appPath;
 <script src="<?= htmlspecialchars($appPath . '/assets/js/themes/natal-audio.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>
 
 <script src="<?= htmlspecialchars($appPath . '/assets/js/themes/aniversario.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>
+<script src="<?= htmlspecialchars($appPath . '/assets/js/themes/reveillon.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>
 
 <script src="<?= htmlspecialchars($appPath . '/assets/js/core/theme-global.js', ENT_QUOTES, 'UTF-8') ?>" defer></script>

@@ -11,7 +11,8 @@
     const temasPermitidos = [
         'padrao',
         'natal',
-        'aniversario'
+        'aniversario',
+        'reveillon'
     ];
 
     let temaAtual = null;

@@ -4,7 +4,7 @@ declare(strict_types=1);
 require __DIR__ . '/config.php';
 
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
-$temasPermitidos = ['padrao', 'natal', 'aniversario'];
+$temasPermitidos = ['padrao', 'natal', 'aniversario', 'reveillon'];
 
 header('Cache-Control: no-store, no-cache, must-revalidate');
 

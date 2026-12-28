@@ -1,0 +1,63 @@
+@media screen {
+    .theme-preview.preview-reveillon {
+        background: linear-gradient(125deg,#bcc5d0,#fff 38%,#ffe9ac 75%,#b78e40);
+    }
+
+    html[data-event-theme="reveillon"] {
+        --global-accent: #906711;
+        --global-accent-strong: #71500b;
+        --global-nav-active: #fff4d6;
+        --global-sidebar-bg: linear-gradient(165deg,#fff,#f1f3f6 70%,#fff8e5);
+        --global-page-bg: #f5f6f8;
+        --rv-bar: linear-gradient(110deg,#fff,#eff2f6 37%,#fffbed 70%,#fff);
+    }
+    html[data-event-theme="reveillon"][data-theme="dark"] {
+        --global-accent: #f1ce79;
+        --global-accent-strong: #ffe3a0;
+        --global-nav-active: #383123;
+        --global-sidebar-bg: linear-gradient(160deg,#191f28,#10141a 70%,#24211c);
+        --global-page-bg: #10141a;
+        --rv-bar: linear-gradient(110deg,#191f28,#252a32,#2d281f,#191f28);
+    }
+    html[data-event-theme="reveillon"] :is(.global-topbar,.global-mobilebar) {
+        background: var(--rv-bar);
+        border-image: linear-gradient(90deg,#be9038,#fff1bb,#a2acba,#dcb55f) 1;
+        border-bottom-width: 2px;
+    }
+    html[data-event-theme="reveillon"] .global-nav-link.active {
+        border-color: #c6a65b;
+    }
+    html[data-event-theme="reveillon"] .global-brand-mark {
+        background: linear-gradient(130deg,#c8ced6,#fff6d8,#e0b34d);
+        color: #40300e;
+    }
+    .rv-clock {
+        color: var(--global-accent-strong);
+        font: 600 13px/1.4 system-ui,sans-serif;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .rv-sky {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+        z-index: 1101;
+    }
+    .rv-sky i {
+        position: absolute;
+        border-radius: 50%;
+        width: 3px;
+        height: 3px;
+        background: currentColor;
+        opacity: 0;
+    }
+    @media (max-width: 1160px) {
+        .rv-clock { display: none; }
+    }
+}
+@media print {
+    .rv-sky, .rv-clock { display: none !important; }
+}

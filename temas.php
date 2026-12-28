@@ -25,6 +25,11 @@ $temas = [
         'descricao' => 'Árvore natalina, neve e luzes decorativas.',
         'icone' => '🎄'
     ],
+    'reveillon' => [
+        'nome' => 'Réveillon 2027',
+        'descricao' => 'Branco, prata e dourado, com fogos e contagem regressiva.',
+        'icone' => '✨'
+    ],
     'aniversario' => [
         'nome' => 'Aniversário',
         'descricao' => 'Balões flutuantes e chuva de confetes.',
@@ -111,6 +116,7 @@ const CSRF = <?= json_encode($csrf, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS 
 const nomes = {
     padrao: 'Padrão',
     natal: 'Natal',
+    reveillon: 'Réveillon 2027',
     aniversario: 'Aniversário'
 };
 
