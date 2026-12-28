@@ -15,26 +15,54 @@
         if (seconds) timer = setTimeout(tick, 1000);
     }
 
-    function particle(x, y, index, frames, duration, delay) {
+    function particle(x, y, index, frames, duration, delay, kind = 'ribbon') {
         const dot = document.createElement('i');
+        dot.className = kind;
         dot.style.cssText = 'left:' + x + 'vw;top:' + y + 'vh;color:' + colors[index % colors.length];
         sky.append(dot);
         dot.animate(frames, { duration, delay }).onfinish = () => dot.remove();
     }
 
-    function burst() {
-        const x = Math.random() < .5 ? 5 : 95;
-        const y = 12 + Math.random() * 19;
-        for (let i = 0; i < 32; i++) {
-            const angle = i * Math.PI / 16;
-            const radius = (i % 2 ? 45 : 78) * (.8 + Math.random() * .4);
+    let right = true;
+
+    function burst(delay = 0) {
+        const x = right ? 94 : 6;
+        right = !right;
+        const y = 14 + Math.random() * 16;
+        const size = Math.min(innerWidth * .085, 115);
+        particle(x, y, 0, [
+            { opacity: 0, transform: 'translateY(42vh) scaleY(3)' },
+            { opacity: .95, offset: .45 },
+            { opacity: .8, transform: 'translateY(0) scaleY(1)' }
+        ], 820, delay, 'rocket');
+
+        for (let i = 0; i < 54; i++) {
+            const ring = i % 3;
+            const angle = i * Math.PI / 27;
+            const radius = size * (.46 + ring * .26 + Math.random() * .1);
             const dx = Math.cos(angle) * radius;
             const dy = Math.sin(angle) * radius;
+            const position = (scale, fall) =>
+                'translate(' + dx * scale + 'px,' + (dy * scale + fall) + 'px)';
             particle(x, y, i, [
-                { opacity: 0, transform: 'translate(0,0)' },
-                { opacity: .75, transform: 'translate(' + dx*.7 + 'px,' + dy*.7 + 'px)', offset: .32 },
-                { opacity: 0, transform: 'translate(' + dx + 'px,' + (dy + 24) + 'px)' }
-            ], 1800, 0);
+                { opacity: .95, transform: position(0, 0) },
+                { opacity: .9, transform: position(.69, 0), offset: .24 },
+                { opacity: .65, transform: position(.94, 10), offset: .57 },
+                { opacity: 0, transform: position(1, 42) + ' scale(.3)' }
+            ], 1650 + Math.random() * 650, delay + 800 + (2 - ring) * 105, 'spark');
+        }
+    }
+
+    function stars() {
+        for (let i = 0; i < 24; i++) {
+            const star = document.createElement('span');
+            star.textContent = '✦';
+            star.style.left = (i % 2 ? 96 : 0) + Math.random() * 4 + 'vw';
+            star.style.top = Math.random() * 100 + 'vh';
+            star.style.fontSize = 8 + Math.random() * 11 + 'px';
+            star.style.color = colors[i % 3];
+            star.style.animationDelay = -Math.random() * 6 + 's';
+            sky.append(star);
         }
     }
 
@@ -56,13 +84,15 @@
         sky.className = 'rv-sky';
         sky.setAttribute('aria-hidden', 'true');
         document.body.append(sky);
+        stars();
         burst();
-        fireworks = setInterval(burst, 8500);
+        fireworks = setInterval(burst, 3900);
         try {
-            if (sessionStorage.getItem('rv2027')) return;
-            sessionStorage.setItem('rv2027', '1');
+            if (sessionStorage.getItem('rv2027-v2')) return;
+            sessionStorage.setItem('rv2027-v2', '1');
         } catch { return; }
-        for (let i = 0; i < 44; i++) {
+        burst(600);
+        for (let i = 0; i < 76; i++) {
             particle(Math.random() * 100, -2, i, [
                 { opacity: .8, transform: 'rotate(0deg) scaleY(2)' },
                 { opacity: 0, transform: 'translate(35px,85vh) rotate(490deg) scaleY(2)' }

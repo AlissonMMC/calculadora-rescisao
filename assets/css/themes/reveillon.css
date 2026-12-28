@@ -61,3 +61,58 @@
 @media print {
     .rv-sky, .rv-clock { display: none !important; }
 }
+
+@media screen {
+    .rv-clock {
+        padding: 7px 18px;
+        border: 1px solid #bd9547;
+        border-radius: 24px;
+        color: #60430f;
+        background: linear-gradient(110deg,#f8e7ba 20%,#fff 45%,#f4f6fa 52%,#f8e7ba 75%);
+        background-size: 250% 100%;
+        box-shadow: inset 0 1px 2px white, 0 2px 12px #b9913928;
+        letter-spacing: .035em;
+    }
+    html[data-theme="dark"] .rv-clock {
+        background-image: linear-gradient(110deg,#2b251c 20%,#624b26 48%,#2b251c 75%);
+        color: #fff0be;
+        box-shadow: 0 0 14px #edc56329;
+    }
+    .rv-sky .rocket {
+        width: 4px;
+        height: 26px;
+        background: linear-gradient(#fff,#dca639,transparent);
+        box-shadow: 0 -3px 9px #ffcb56;
+    }
+    .rv-sky .spark {
+        box-shadow: 0 0 3px currentColor, 0 0 7px #efbb56;
+    }
+    .rv-sky .ribbon {
+        width: 5px;
+        height: 5px;
+        border-radius: 1px;
+    }
+    .rv-sky span {
+        position: absolute;
+        text-shadow: 0 0 7px currentColor;
+        animation: rv-twinkle 6s ease-in-out infinite;
+    }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+    .rv-clock { animation: rv-shine 7s ease-in-out infinite; }
+    html[data-event-theme="reveillon"] .global-brand-mark {
+        animation: rv-halo 4s ease-in-out infinite;
+    }
+}
+@keyframes rv-shine {
+    0%, 25% { background-position: 100% 50%; }
+    75%, 100% { background-position: 0% 50%; }
+}
+@keyframes rv-halo {
+    50% { box-shadow: 0 0 0 4px #d8a33c24, 0 0 17px #edba5580; }
+}
+@keyframes rv-twinkle {
+    0%, 70%, 100% { opacity: 0; transform: translateY(12px) scale(.4); }
+    35% { opacity: .8; transform: translateY(0) scale(1) rotate(45deg); }
+    69% { opacity: 0; transform: translateY(-14px) scale(.4) rotate(90deg); }
+}
